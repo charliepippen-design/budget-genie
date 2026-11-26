@@ -119,8 +119,11 @@ function toChannelData(
   locked = false
 ): ChannelData {
   const fixed = isFixedModel(t);
-  // The engine scales variable media prices by market; fixed fees are contract amounts set here.
-  const price = fixed ? Math.round(t.price * costIndex) : t.price;
+  // The engine scales CPM, CPC and Hybrid prices by market. Fixed fees and CPA deals are contract
+  // amounts: the pack's Tier-1 figure is adapted to the plan's markets here, once, and from then on
+  // it is a plain number the user can edit and the engine does not rescale.
+  const contract = fixed || t.buyingModel === 'CPA';
+  const price = contract ? Math.round(t.price * costIndex) : t.price;
   return {
     id: `${industry}-${t.key}`,
     name: t.name,

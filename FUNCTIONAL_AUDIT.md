@@ -539,15 +539,43 @@ Lo script (`hand_calc.py`) è stato aggiornato in un solo punto: per i canali CP
 |---|---|
 | Type-check | Passa |
 | Lint | Passa |
-| Unit test | Passa: 133 file, 3239 test |
+| Unit test | Passa: 133 file, 3241 test (3239 prima di 12.8) |
 | Build | Passa |
-| E2E su dev server | 23 su 23, con Chrome di sistema come in sezione 2 |
+| E2E su dev server | 23 su 23, con Chrome di sistema come in sezione 2. Dopo 12.8: una prima esecuzione a server appena avviato ha dato 22 su 23 ("landing page renders" ha trovato due titoli "MediaPlanner Pro" insieme); due esecuzioni successive 23 su 23. Il test non riguarda il codice modificato |
 
 ### 12.7 Cosa resta aperto
 
-1. **Piani generati per mercati economici.** I prezzi dei pacchetti di settore sono cifre da Tier 1 e l'indice li adattava al mercato. Per il canale CPA non succede più: un piano dell'onboarding iGaming da 50.000 € su India, Nigeria e Vietnam ha "Affiliates - CPA" a 200 € per FTD (prima 52,35 €), costo per FTD del piano 96,57 € (prima 65,72 €) e ROAS a vita 0,91x (prima 1,35x). Il generatore potrebbe scrivere nel canale il prezzo già adattato al mercato, come fa per i canoni fissi: è una scelta di prodotto, non applicata.
-2. **Il tetto di saturazione dei canali CPA non ha più effetto sui numeri**, ma il generatore di piani lo usa ancora per limitare il budget che assegna al canale e per l'avviso "pinned above its saturation point" (`src/lib/plan-generator.ts:248-260, 307`). Non toccato.
+1. **Piani generati per mercati economici: chiuso**, vedi 12.8.
+2. **Il tetto di saturazione dei canali CPA non ha più effetto sui numeri**, ma il generatore di piani lo usa ancora per limitare il budget che assegna al canale e per l'avviso "pinned above its saturation point" (`src/lib/plan-generator.ts`). Lasciato com'è per decisione.
 3. **Il cursore Churn del What-if** sposta ancora Bear, Base e Bull quando si allontana dal 4,2%; rispetto a prima il risultato è più alto di mezzo punto a ogni posizione del cursore.
-4. **Motore beta** (`src/engine/v1`): non toccato. Applica ancora l'indice di mercato al CPA e il proprio avviso di saturazione.
+4. **Motore beta** (`src/engine/v1`): non toccato, non raggiungibile dall'interfaccia (vedi 12.9). Applica ancora l'indice di mercato al CPA e il proprio avviso di saturazione; sui piani generati dopo 12.8 applicherebbe quindi l'indice due volte al canale CPA.
 5. **Hybrid**: la parte fissa del prezzo è ancora moltiplicata per l'indice di mercato, per decisione.
 6. Restano aperti i punti 6-14 della sezione 9 e i punti di 11.11. Del punto 15 è chiuso solo il fattore 0,995.
+
+### 12.8 Il generatore scrive nel canale CPA il prezzo adattato al mercato
+
+Decisione applicata. Quando genera un piano, il generatore moltiplica il prezzo CPA del pacchetto (cifra da Tier 1) per l'indice di costo dei mercati scelti e scrive il risultato, arrotondato all'unità, nel canale (`src/lib/plan-generator.ts:122-126`). È lo stesso trattamento dei canoni fissi. Da quel momento è un numero fisso: l'utente lo può modificare, il motore non lo moltiplica e cambiare i mercati dopo non lo ricalcola.
+
+Vale per tutti i punti che usano il generatore: QuickStart, wizard dell'onboarding e piani creati dall'assistente AI.
+
+Caso verificato: onboarding iGaming, 50.000 €, India, Nigeria e Vietnam (indice 0,262).
+
+| Grandezza | Prima della sezione 12 | Dopo 12.1, senza questa modifica | Ora |
+|---|---:|---:|---:|
+| "Affiliates - CPA", prezzo scritto nel canale | 200 € | 200 € | 52 € |
+| "Affiliates - CPA", costo per FTD | 52,35 € | 200,00 € | 52,00 € |
+| FTD totali | 761 | 518 | 763 |
+| Costo per FTD del piano | 65,72 € | 96,57 € | 65,53 € |
+| ROAS a vita | 1,35x | 0,91x | 1,35x |
+
+La piccola differenza rispetto alla prima colonna (52,00 contro 52,35) viene dall'arrotondamento all'unità. Con Tier 1 al 100% l'indice è 1 e il piano non cambia: 200 € per FTD, costo per FTD del piano 167,40 €. Il piano demo iniziale non passa dal generatore e resta a 65,83 €.
+
+Il tetto di saturazione dei canali CPA nel generatore non è stato toccato, per decisione. Test nuovi in `plan-generator.test.ts`: prezzo 200 nel Tier 1, 52 su India, Nigeria e Vietnam, e il motore addebita esattamente quel prezzo. Lo script indipendente resta a 145 su 145 (i tre scenari non passano dal generatore).
+
+### 12.9 Motore beta: come si raggiunge
+
+Non è raggiungibile da un utente tramite l'interfaccia, quindi non è stato toccato.
+
+- **Flag interno.** All'avvio l'app legge `localStorage['mediaplan-engine']` (`src/App.tsx:29`, `src/engine/registry.ts`). Con il valore `response-curve` usa il motore beta; senza la chiave usa quello di default. La lettura avviene anche nella build di produzione, ma la chiave si può impostare solo a mano dalla console del browser.
+- **Interruttore "Planning engine" in `/settings`.** Esiste solo sul dev server: `src/pages/Settings.tsx:544` e `src/components/settings/EngineSwitch.tsx:14` lo mostrano solo con `import.meta.env.DEV`. Nella build di produzione il testo "Planning engine" non è presente nei file generati.
+- Share link e piani salvati non contengono la scelta del motore.

@@ -119,6 +119,24 @@ describe('Plan generator', () => {
   });
 });
 
+describe('CPA deals in generated plans', () => {
+  const cpaOf = (plan: GeneratedPlan) => plan.channels.find((c) => c.id === 'igaming-affiliate-cpa')!;
+
+  it('Tier-1 markets keep the pack price; the engine charges exactly that per conversion', () => {
+    const plan = generatePlan({ industry: 'igaming', monthlyBudget: 50000 });
+    expect(cpaOf(plan).typeConfig.price).toBe(200);
+    expect(snapshot(plan).channels.find((c) => c.id === 'igaming-affiliate-cpa')!.metrics.cpa).toBeCloseTo(200, 6);
+  });
+
+  // The engine no longer rescales a CPA price by market, so the generator writes the adapted figure
+  // into the channel (as it does for fixed fees): 200 x Tier-3 index of these markets = 52.
+  it('cheaper markets get the pack price adapted once, written in the channel', () => {
+    const plan = generatePlan({ industry: 'igaming', monthlyBudget: 50000, markets: ['IN', 'NG', 'VN'] });
+    expect(cpaOf(plan).typeConfig.price).toBe(52);
+    expect(snapshot(plan).channels.find((c) => c.id === 'igaming-affiliate-cpa')!.metrics.cpa).toBeCloseTo(52, 6);
+  });
+});
+
 describe('market advertising notes', () => {
   it('adds the neutral Brazil note (with official source) to iGaming plans targeting BR', () => {
     const plan = generatePlan({ industry: 'igaming', monthlyBudget: 50000, markets: ['BR'] });
