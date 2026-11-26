@@ -1,0 +1,44 @@
+{
+  "_note": "Inputs are hypothetical planning inputs chosen for the audit, not benchmarks. Revenue-model rates are the app's own 'Crypto Casino' preset.",
+  "A": {
+    "title": "A - Lean affiliate-led launch, EUR 30k/month, Tier-1 reference markets, no diminishing returns",
+    "budget": 30000,
+    "assumptions": {"spendMultiplier": 1, "defaultCpmOverride": null, "ctrBump": 0, "cpaTarget": null, "roasTarget": null, "playerValue": 200, "retentionRate": 0.45, "regToFtdCvr": 0.14, "turnoverRate": 1, "margin": 0.035, "bonusRate": 0.35},
+    "tiers": {"tier1": 100, "tier2": 0, "tier3": 0}, "geos": [],
+    "channels": [
+      {"id": "a-cpa", "name": "Affiliates CPA", "family": "affiliate", "model": "CPA", "alloc": 40, "price": 150},
+      {"id": "a-rs", "name": "Affiliates RevShare 35%", "family": "affiliate", "model": "REV_SHARE", "alloc": 25, "price": 0, "secondary": 35},
+      {"id": "a-hyb", "name": "Affiliates Hybrid 60+20%", "family": "affiliate", "model": "HYBRID", "alloc": 20, "price": 60, "secondary": 20},
+      {"id": "a-cpm", "name": "Crypto ad network (CPM)", "family": "paid_media", "model": "CPM", "alloc": 15, "price": 4, "ctr": 0.6, "cr": 1.2},
+      {"id": "a-seo", "name": "SEO retainer", "family": "seo_content", "model": "RETAINER", "alloc": 0, "price": 3000, "traffic": 4000, "cr": 0.8}
+    ]
+  },
+  "B": {
+    "title": "B - Paid-media scale-up, EUR 150k/month, Brazil + Japan, saturation ceilings set, streamer flat fee",
+    "budget": 150000,
+    "assumptions": {"spendMultiplier": 1, "defaultCpmOverride": null, "ctrBump": 0, "cpaTarget": 120, "roasTarget": 1.5, "playerValue": 200, "retentionRate": 0.45, "regToFtdCvr": 0.14, "turnoverRate": 1, "margin": 0.035, "bonusRate": 0.35},
+    "tiers": {"tier1": 40, "tier2": 35, "tier3": 25}, "geos": ["Brazil", "Japan"],
+    "channels": [
+      {"id": "b-cpc", "name": "Search / crypto PPC (CPC)", "family": "paid_media", "model": "CPC", "alloc": 30, "price": 2.5, "ctr": 3, "cr": 2, "sat": 60000},
+      {"id": "b-cpm", "name": "Programmatic display (CPM)", "family": "paid_media", "model": "CPM", "alloc": 25, "price": 5, "ctr": 0.4, "cr": 1.5, "sat": 50000},
+      {"id": "b-cpa", "name": "Affiliates CPA", "family": "affiliate", "model": "CPA", "alloc": 30, "price": 120, "sat": 80000},
+      {"id": "b-hyb", "name": "Affiliates Hybrid 50+25%", "family": "affiliate", "model": "HYBRID", "alloc": 15, "price": 50, "secondary": 25},
+      {"id": "b-flat", "name": "Streamer sponsorship (flat fee)", "family": "influencer", "model": "FLAT_FEE", "alloc": 0, "price": 20000, "traffic": 15000, "cr": 1.0},
+      {"id": "b-ret", "name": "SEO retainer", "family": "seo_content", "model": "RETAINER", "alloc": 0, "price": 6000, "traffic": 8000, "cr": 0.8}
+    ]
+  },
+  "C": {
+    "title": "C - RevShare-first launch, EUR 75k/month, tier mix 20/30/50, spend multiplier 1.1, CTR bump, one channel off",
+    "budget": 75000,
+    "assumptions": {"spendMultiplier": 1.1, "defaultCpmOverride": null, "ctrBump": 0.2, "cpaTarget": 60, "roasTarget": 2, "playerValue": 200, "retentionRate": 0.45, "regToFtdCvr": 0.14, "turnoverRate": 1, "margin": 0.035, "bonusRate": 0.35},
+    "tiers": {"tier1": 20, "tier2": 30, "tier3": 50}, "geos": [],
+    "channels": [
+      {"id": "c-rs", "name": "Affiliates RevShare 40%", "family": "affiliate", "model": "REV_SHARE", "alloc": 45, "price": 0, "secondary": 40},
+      {"id": "c-cpa", "name": "Affiliates CPA", "family": "affiliate", "model": "CPA", "alloc": 20, "price": 90},
+      {"id": "c-cpm", "name": "Push / pop traffic (CPM)", "family": "paid_media", "model": "CPM", "alloc": 20, "price": 1.5, "ctr": 1.5, "cr": 0.4},
+      {"id": "c-cpc", "name": "Native ads (CPC)", "family": "paid_media", "model": "CPC", "alloc": 15, "price": 0.6, "ctr": 0.8, "cr": 0.9},
+      {"id": "c-off", "name": "Meta (paused)", "family": "paid_media", "model": "CPM", "alloc": 10, "price": 8, "ctr": 1, "cr": 1, "active": false},
+      {"id": "c-flat", "name": "Listing fees (flat)", "family": "affiliate", "model": "FLAT_FEE", "alloc": 0, "price": 5000, "traffic": 3000, "cr": 2.0}
+    ]
+  }
+}

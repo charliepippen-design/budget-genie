@@ -1,0 +1,539 @@
+{
+ "A": {
+  "engine": {
+   "id": "placeholder",
+   "version": "0.1.0"
+  },
+  "active": "placeholder",
+  "channels": [
+   {
+    "id": "a-cpa",
+    "spend": 10800,
+    "impressions": 288000,
+    "clicks": 2880,
+    "conversions": 72,
+    "cpa": 150,
+    "revenue": 14400,
+    "roas": 1.3333333333333333,
+    "effectivePrice": 150,
+    "effectiveCtr": 1,
+    "effectiveCr": 0,
+    "payback": 73.26007326007326,
+    "spendShare": 36
+   },
+   {
+    "id": "a-rs",
+    "spend": 6750,
+    "impressions": 0,
+    "clicks": 0,
+    "conversions": 96.42857142857143,
+    "cpa": 70,
+    "revenue": 19285.714285714286,
+    "roas": 2.857142857142857,
+    "effectivePrice": 0,
+    "effectiveCtr": 1,
+    "effectiveCr": 0,
+    "payback": 34.18803418803418,
+    "spendShare": 22.5
+   },
+   {
+    "id": "a-hyb",
+    "spend": 5400,
+    "impressions": 0,
+    "clicks": 0,
+    "conversions": 54,
+    "cpa": 100,
+    "revenue": 10800,
+    "roas": 2,
+    "effectivePrice": 60,
+    "effectiveCtr": 1,
+    "effectiveCr": 0,
+    "payback": 48.84004884004883,
+    "spendShare": 18
+   },
+   {
+    "id": "a-cpm",
+    "spend": 4050,
+    "impressions": 1012500,
+    "clicks": 6075,
+    "conversions": 72.9,
+    "cpa": 55.55555555555555,
+    "revenue": 14580.000000000002,
+    "roas": 3.6000000000000005,
+    "effectivePrice": 4,
+    "effectiveCtr": 0.6,
+    "effectiveCr": 1.2,
+    "payback": 27.133360466693794,
+    "spendShare": 13.5
+   },
+   {
+    "id": "a-seo",
+    "spend": 3000,
+    "impressions": 0,
+    "clicks": 4000,
+    "conversions": 32,
+    "cpa": 93.75,
+    "revenue": 6400,
+    "roas": 2.1333333333333333,
+    "effectivePrice": 3000,
+    "effectiveCtr": 1,
+    "effectiveCr": 0.8,
+    "payback": 45.78754578754578,
+    "spendShare": 10
+   }
+  ],
+  "totals": {
+   "totalSpend": 30000,
+   "totalImpressions": 1300500,
+   "totalClicks": 12955,
+   "totalConversions": 327.3285714285714,
+   "blendedCpa": 91.65102780081178,
+   "projectedRevenue": 65465.71428571429,
+   "blendedRoas": 2.1821904761904762,
+   "fixedSpend": 3000,
+   "overBudget": false,
+   "overBudgetBy": 0,
+   "unallocated": 0,
+   "fixedTierSpend": 3000,
+   "spendShareTotalPct": 100,
+   "fixedBudgetSharePct": 10,
+   "budgetShareTotalPct": 100
+  },
+  "economics": {
+   "computable": true,
+   "monthlySpend": 30000,
+   "blendedCpa": 91.65102780081178,
+   "monthlyValue": 1489.3450000000003,
+   "netValuePerMonth": -28510.655,
+   "cohortValue": 65465.71428571429,
+   "netValueCohort": 35465.71428571429,
+   "breakEvenCpa": 4.550000000000001,
+   "breakEvenCpaCohort": 200.00000000000003,
+   "losesMoney": true,
+   "losesMoneyCohort": false
+  },
+  "roas": {
+   "lifetime": 2.1821904761904762,
+   "month1": 0.04964483333333334
+  },
+  "revenueModelMonth": {
+   "registrations": 2338.0612244897957,
+   "activePlayers": 327.3285714285714,
+   "ggr": 2291.3,
+   "bonus": 801.955,
+   "ngr": 1489.3450000000003,
+   "grossContribution": -28510.655,
+   "ngrPerPlayer": 4.550000000000001
+  },
+  "customerValue": {
+   "paybackMonth": 4,
+   "v12": 292.8740935854009,
+   "ltvToCac12m": 3.1955352887249,
+   "curve": [
+    28.74,
+    56.62337998322285,
+    83.67139867107784,
+    109.90504013008545,
+    135.3449993425035,
+    160.01166947351183,
+    183.92513071789813,
+    207.10514061602757,
+    229.57112573535062,
+    251.34217461982672,
+    272.4370319154325,
+    292.8740935854009
+   ]
+  },
+  "scenarios": [
+   {
+    "scenario": "Bear",
+    "projectedLtvPerUser": 169.15,
+    "projectedCohortValue": 55367.627857142856,
+    "ltvToCac": 1.8455875952380951
+   },
+   {
+    "scenario": "Base",
+    "projectedLtvPerUser": 199.00000000000003,
+    "projectedCohortValue": 65138.38571428572,
+    "ltvToCac": 2.171279523809524
+   },
+   {
+    "scenario": "Bull",
+    "projectedLtvPerUser": 228.85000000000002,
+    "projectedCohortValue": 74909.14357142858,
+    "ltvToCac": 2.4969714523809525
+   }
+  ],
+  "integrity": []
+ },
+ "B": {
+  "engine": {
+   "id": "placeholder",
+   "version": "0.1.0"
+  },
+  "active": "placeholder",
+  "channels": [
+   {
+    "id": "b-cpc",
+    "spend": 37200,
+    "impressions": 578492.6315789475,
+    "clicks": 17354.778947368424,
+    "conversions": 214.25653021442497,
+    "cpa": 173.62364620938627,
+    "revenue": 37712.31177574934,
+    "roas": 1.0137718219287457,
+    "effectivePrice": 2.1435018050541514,
+    "effectiveCtr": 3,
+    "effectiveCr": 2,
+    "payback": 84.79787360653785,
+    "spendShare": 24.8
+   },
+   {
+    "id": "b-cpm",
+    "spend": 31000,
+    "impressions": 7231157.894736842,
+    "clicks": 28924.63157894737,
+    "conversions": 267.8206627680312,
+    "cpa": 115.74909747292419,
+    "revenue": 47140.38971968667,
+    "roas": 1.5206577328931183,
+    "effectivePrice": 4.287003610108303,
+    "effectiveCtr": 0.4,
+    "effectiveCr": 1.5,
+    "payback": 56.531915737691904,
+    "spendShare": 20.666666666666668
+   },
+   {
+    "id": "b-cpa",
+    "spend": 37200,
+    "impressions": 1446231.5789473683,
+    "clicks": 14462.315789473683,
+    "conversions": 246.79719777258845,
+    "cpa": 150.73104693140795,
+    "revenue": 43439.949571042314,
+    "roas": 1.1677405798667289,
+    "effectivePrice": 102.88808664259928,
+    "effectiveCtr": 1,
+    "effectiveCr": 0,
+    "payback": 73.61711693841657,
+    "spendShare": 24.8
+   },
+   {
+    "id": "b-hyb",
+    "spend": 18600,
+    "impressions": 0,
+    "clicks": 0,
+    "conversions": 214.10385886357886,
+    "cpa": 86.8737261379834,
+    "revenue": 37685.43936454875,
+    "roas": 2.026098890567137,
+    "effectivePrice": 42.87003610108303,
+    "effectiveCtr": 1,
+    "effectiveCr": 0,
+    "payback": 42.42917027496136,
+    "spendShare": 12.4
+   },
+   {
+    "id": "b-flat",
+    "spend": 20000,
+    "impressions": 0,
+    "clicks": 15000,
+    "conversions": 150,
+    "cpa": 133.33333333333334,
+    "revenue": 26402.21402214022,
+    "roas": 1.320110701107011,
+    "effectivePrice": 20000,
+    "effectiveCtr": 1,
+    "effectiveCr": 1,
+    "payback": 65.12006512006512,
+    "spendShare": 13.333333333333334
+   },
+   {
+    "id": "b-ret",
+    "spend": 6000,
+    "impressions": 0,
+    "clicks": 8000,
+    "conversions": 64,
+    "cpa": 93.75,
+    "revenue": 11264.944649446494,
+    "roas": 1.877490774907749,
+    "effectivePrice": 6000,
+    "effectiveCtr": 1,
+    "effectiveCr": 0.8,
+    "payback": 45.78754578754578,
+    "spendShare": 4
+   }
+  ],
+  "totals": {
+   "totalSpend": 150000,
+   "totalImpressions": 9255882.105263159,
+   "totalClicks": 83741.72631578948,
+   "totalConversions": 1156.9782496186235,
+   "blendedCpa": 129.6480725108227,
+   "projectedRevenue": 203645.24910261377,
+   "blendedRoas": 1.357634994017425,
+   "fixedSpend": 26000,
+   "overBudget": false,
+   "overBudgetBy": 0,
+   "unallocated": 0,
+   "fixedTierSpend": 26000,
+   "spendShareTotalPct": 100,
+   "fixedBudgetSharePct": 17.333333333333336,
+   "budgetShareTotalPct": 100
+  },
+  "economics": {
+   "computable": true,
+   "monthlySpend": 150000,
+   "blendedCpa": 129.6480725108227,
+   "monthlyValue": 5264.251035764738,
+   "netValuePerMonth": -144735.74896423527,
+   "cohortValue": 203645.24910261377,
+   "netValueCohort": 53645.24910261377,
+   "breakEvenCpa": 4.550000000000001,
+   "breakEvenCpaCohort": 176.01476014760144,
+   "losesMoney": true,
+   "losesMoneyCohort": false
+  },
+  "roas": {
+   "lifetime": 1.357634994017425,
+   "month1": 0.03509500690509825
+  },
+  "revenueModelMonth": {
+   "registrations": 8264.13035441874,
+   "activePlayers": 1156.9782496186235,
+   "ggr": 8098.847747330366,
+   "bonus": 2834.5967115656276,
+   "ngr": 5264.251035764738,
+   "grossContribution": -144735.74896423527,
+   "ngrPerPlayer": 4.550000000000001
+  },
+  "customerValue": {
+   "paybackMonth": 5,
+   "v12": 288.34100121149817,
+   "ltvToCac12m": 2.22402844583307,
+   "curve": [
+    28.74,
+    56.53257030271793,
+    83.40659764272547,
+    109.39021353487632,
+    134.51080675656266,
+    158.79503611366974,
+    182.26884344437917,
+    204.95746681832244,
+    226.88545389173652,
+    248.0766753822342,
+    268.554338629583,
+    288.34100121149817
+   ]
+  },
+  "scenarios": [
+   {
+    "scenario": "Bear",
+    "projectedLtvPerUser": 148.8644833948339,
+    "projectedCohortValue": 172232.96942853558,
+    "ltvToCac": 1.1482197961902372
+   },
+   {
+    "scenario": "Base",
+    "projectedLtvPerUser": 175.13468634686342,
+    "projectedCohortValue": 202627.02285710067,
+    "ltvToCac": 1.3508468190473377
+   },
+   {
+    "scenario": "Bull",
+    "projectedLtvPerUser": 201.40488929889293,
+    "projectedCohortValue": 233021.07628566577,
+    "ltvToCac": 1.5534738419044385
+   }
+  ],
+  "integrity": []
+ },
+ "C": {
+  "engine": {
+   "id": "placeholder",
+   "version": "0.1.0"
+  },
+  "active": "placeholder",
+  "channels": [
+   {
+    "id": "c-rs",
+    "spend": 34650,
+    "impressions": 0,
+    "clicks": 0,
+    "conversions": 725.5339040672519,
+    "cpa": 47.757933579335784,
+    "revenue": 86625,
+    "roas": 2.5,
+    "effectivePrice": 0,
+    "effectiveCtr": 1.2,
+    "effectiveCr": 0,
+    "payback": 23.32499808514568,
+    "spendShare": 42.25609756097561
+   },
+   {
+    "id": "c-cpa",
+    "spend": 15400.000000000002,
+    "impressions": 1102915.131536423,
+    "clicks": 13234.981578437077,
+    "conversions": 330.87453946092694,
+    "cpa": 46.54332129963899,
+    "revenue": 39504.71069667066,
+    "roas": 2.5652409543292634,
+    "effectivePrice": 46.54332129963899,
+    "effectiveCtr": 1.2,
+    "effectiveCr": 0,
+    "payback": 22.731780854524533,
+    "spendShare": 18.780487804878053
+   },
+   {
+    "id": "c-cpm",
+    "spend": 15400.000000000002,
+    "impressions": 19852472.367655616,
+    "clicks": 337492.0302501455,
+    "conversions": 1349.968121000582,
+    "cpa": 11.407676789127203,
+    "revenue": 161179.2196424163,
+    "roas": 10.466183093663396,
+    "effectivePrice": 0.7757220216606499,
+    "effectiveCtr": 1.7,
+    "effectiveCr": 0.4,
+    "payback": 5.571514915324641,
+    "spendShare": 18.780487804878053
+   },
+   {
+    "id": "c-cpc",
+    "spend": 11550.000000000002,
+    "impressions": 3722338.5689354273,
+    "clicks": 37223.385689354276,
+    "conversions": 335.01047120418855,
+    "cpa": 34.47653429602888,
+    "revenue": 39998.519580379056,
+    "roas": 3.4630752883445064,
+    "effectivePrice": 0.31028880866425995,
+    "effectiveCtr": 1,
+    "effectiveCr": 0.9,
+    "payback": 16.83835618853669,
+    "spendShare": 14.085365853658537
+   },
+   {
+    "id": "c-off",
+    "spend": 0,
+    "impressions": 0,
+    "clicks": 0,
+    "conversions": 0,
+    "cpa": 0,
+    "revenue": 0,
+    "roas": 0,
+    "effectivePrice": 0,
+    "effectiveCtr": 0,
+    "effectiveCr": 0,
+    "payback": null,
+    "spendShare": 0
+   },
+   {
+    "id": "c-flat",
+    "spend": 5000,
+    "impressions": 0,
+    "clicks": 3000,
+    "conversions": 60,
+    "cpa": 83.33333333333333,
+    "revenue": 7163.690036900368,
+    "roas": 1.4327380073800735,
+    "effectivePrice": 5000,
+    "effectiveCtr": 1.2,
+    "effectiveCr": 2,
+    "payback": 40.70004070004069,
+    "spendShare": 6.097560975609756
+   }
+  ],
+  "totals": {
+   "totalSpend": 82000,
+   "totalImpressions": 24677726.06812747,
+   "totalClicks": 390950.3975179368,
+   "totalConversions": 2801.3870357329492,
+   "blendedCpa": 29.271214207124252,
+   "projectedRevenue": 334471.1399563664,
+   "blendedRoas": 4.078916340931298,
+   "fixedSpend": 5000,
+   "overBudget": false,
+   "overBudgetBy": 0,
+   "unallocated": 0,
+   "fixedTierSpend": 5000,
+   "spendShareTotalPct": 100,
+   "fixedBudgetSharePct": 6.666666666666667,
+   "budgetShareTotalPct": 109.3
+  },
+  "economics": {
+   "computable": true,
+   "monthlySpend": 82000,
+   "blendedCpa": 29.271214207124252,
+   "monthlyValue": 12746.31101258492,
+   "netValuePerMonth": -69253.68898741508,
+   "cohortValue": 334471.1399563664,
+   "netValueCohort": 252471.1399563664,
+   "breakEvenCpa": 4.550000000000001,
+   "breakEvenCpaCohort": 119.39483394833947,
+   "losesMoney": true,
+   "losesMoneyCohort": false
+  },
+  "roas": {
+   "lifetime": 4.078916340931298,
+   "month1": 0.15544281722664535
+  },
+  "revenueModelMonth": {
+   "registrations": 20009.90739809249,
+   "activePlayers": 2801.3870357329492,
+   "ggr": 19609.709250130647,
+   "bonus": 6863.398237545726,
+   "ngr": 12746.31101258492,
+   "grossContribution": -69253.68898741508,
+   "ngrPerPlayer": 4.550000000000001
+  },
+  "customerValue": {
+   "paybackMonth": 2,
+   "v12": 303.30157086101275,
+   "ltvToCac12m": 10.361769372286336,
+   "curve": [
+    28.74,
+    56.832269589206206,
+    84.28052076212532,
+    111.08929630217008,
+    137.2638934474329,
+    162.81029250302282,
+    187.73509011910815,
+    212.0454369686732,
+    235.74897957311086,
+    258.85380603716925,
+    281.368395467486,
+    303.30157086101275
+   ]
+  },
+  "scenarios": [
+   {
+    "scenario": "Bear",
+    "projectedLtvPerUser": 100.97818081180812,
+    "projectedCohortValue": 282878.9666180969,
+    "ltvToCac": 3.4497434953426453
+   },
+   {
+    "scenario": "Base",
+    "projectedLtvPerUser": 118.79785977859778,
+    "projectedCohortValue": 332798.7842565846,
+    "ltvToCac": 4.058521759226641
+   },
+   {
+    "scenario": "Bull",
+    "projectedLtvPerUser": 136.61753874538744,
+    "projectedCohortValue": 382718.60189507226,
+    "ltvToCac": 4.667300023110637
+   }
+  ],
+  "integrity": [
+   {
+    "channelId": "c-off",
+    "channelName": "Meta (paused)",
+    "issue": "CTR is configured but impressions are missing."
+   }
+  ]
+ }
+}
