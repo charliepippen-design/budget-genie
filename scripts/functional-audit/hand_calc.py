@@ -41,7 +41,7 @@ for key in 'ABC':
             ctr=(c.get('ctr',1)+a['ctrBump'])/100; cr=c.get('cr',2.5)/100
             if m=='CPM':   ftd=spend/(c['price']*cost_idx)*1000*ctr*cr
             elif m=='CPC': ftd=spend/(c['price']*cost_idx)*cr
-            elif m=='CPA': ftd=spend/(c['price']*cost_idx)             # contractual: one FTD costs the CPA
+            elif m=='CPA': ftd=spend/c['price']                        # contract: one FTD costs the CPA typed, in any market, at any budget
             elif m=='REV_SHARE': ftd=spend/(value*c['secondary']/100)  # payout = share of the player's value
             elif m=='HYBRID': ftd=spend/(c['price']*cost_idx+value*c['secondary']/100)
             else: ftd=c['traffic']*cr                                  # flat fee / retainer: bought traffic x CR

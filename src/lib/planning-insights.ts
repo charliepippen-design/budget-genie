@@ -3,6 +3,9 @@ import { hasMediaDeliveryMetrics } from '@/types/channel';
 
 export type ChannelGroup = 'organic' | 'paid' | 'affiliate' | 'influencer';
 
+/** Default monthly churn of the What-if lab; the scenarios are neutral at this value. */
+export const REFERENCE_CHURN_RATE = 0.042;
+
 export interface StressAssumptions {
   churnRate: number;
   cpaMultiplier: number;
@@ -172,7 +175,9 @@ export function buildScenarioEnvelope(input: {
 }): ScenarioEnvelopePoint[] {
   const { baseLtvPerUser, conversions, cpa, assumptions } = input;
 
-  const retentionFactor = clamp(1 - (assumptions.churnRate - 0.04) * 2.5, 0.6, 1.2);
+  // Churn is read against the default churn: at the default the scenarios are the plan's own
+  // figures (factor 1); only a churn the user moves away from it shifts Bear, Base and Bull.
+  const retentionFactor = clamp(1 - (assumptions.churnRate - REFERENCE_CHURN_RATE) * 2.5, 0.6, 1.2);
   const baseLtv = baseLtvPerUser * assumptions.roasMultiplier * retentionFactor;
   const stressedCpa = cpa * assumptions.cpaMultiplier;
 
@@ -245,7 +250,8 @@ export function getEfficiencyAlerts(channels: ChannelWithMetrics[]): EfficiencyA
   channels.forEach((channel) => {
     const ceiling = channel.typeConfig.baselineMetrics.saturationCeiling;
 
-    if (ceiling && channel.metrics.spend > ceiling * 0.9) {
+    // A CPA deal buys FTDs at a fixed contract price: no ceiling makes its extra budget buy less.
+    if (channel.buyingModel !== 'CPA' && ceiling && channel.metrics.spend > ceiling * 0.9) {
       alerts.push({
         channelId: channel.id,
         channelName: channel.name,

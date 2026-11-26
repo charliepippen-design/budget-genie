@@ -147,21 +147,21 @@
   "scenarios": [
    {
     "scenario": "Bear",
-    "projectedLtvPerUser": 169.15,
-    "projectedCohortValue": 55367.627857142856,
-    "ltvToCac": 1.8455875952380951
+    "projectedLtvPerUser": 170.00000000000003,
+    "projectedCohortValue": 55645.85714285715,
+    "ltvToCac": 1.8548619047619048
    },
    {
     "scenario": "Base",
-    "projectedLtvPerUser": 199.00000000000003,
-    "projectedCohortValue": 65138.38571428572,
-    "ltvToCac": 2.171279523809524
+    "projectedLtvPerUser": 200.00000000000003,
+    "projectedCohortValue": 65465.7142857143,
+    "ltvToCac": 2.1821904761904762
    },
    {
     "scenario": "Bull",
-    "projectedLtvPerUser": 228.85000000000002,
-    "projectedCohortValue": 74909.14357142858,
-    "ltvToCac": 2.4969714523809525
+    "projectedLtvPerUser": 230.00000000000003,
+    "projectedCohortValue": 75285.57142857143,
+    "ltvToCac": 2.509519047619048
    }
   ],
   "integrity": []
@@ -206,13 +206,13 @@
    {
     "id": "b-cpa",
     "spend": 37200,
-    "impressions": 1446231.5789473683,
-    "clicks": 14462.315789473683,
-    "conversions": 361.5578947368421,
-    "cpa": 102.88808664259928,
-    "revenue": 63639.526121577,
-    "roas": 1.7107399495047582,
-    "effectivePrice": 102.88808664259928,
+    "impressions": 1240000,
+    "clicks": 12400,
+    "conversions": 310,
+    "cpa": 120,
+    "revenue": 54564.57564575646,
+    "roas": 1.466789667896679,
+    "effectivePrice": 120,
     "effectiveCtr": 1,
     "effectiveCr": 0,
     "payback": 2,
@@ -266,12 +266,12 @@
   ],
   "totals": {
    "totalSpend": 150000,
-   "totalImpressions": 9255882.105263159,
-   "totalClicks": 83741.72631578948,
-   "totalConversions": 1271.7389465828771,
-   "blendedCpa": 117.94873500024931,
-   "projectedRevenue": 223844.82565314847,
-   "blendedRoas": 1.4922988376876565,
+   "totalImpressions": 9049650.52631579,
+   "totalClicks": 81679.4105263158,
+   "totalConversions": 1220.181051846035,
+   "blendedCpa": 122.93257609029591,
+   "projectedRevenue": 214769.87517732792,
+   "blendedRoas": 1.4317991678488529,
    "fixedSpend": 26000,
    "overBudget": false,
    "overBudgetBy": 0,
@@ -284,33 +284,33 @@
   "economics": {
    "computable": true,
    "monthlySpend": 150000,
-   "blendedCpa": 117.94873500024931,
-   "monthlyValue": 123114.65410923166,
-   "netValuePerMonth": -26885.345890768338,
-   "cohortValue": 223844.82565314847,
-   "netValueCohort": 73844.82565314847,
-   "breakEvenCpa": 96.80811808118081,
+   "blendedCpa": 122.93257609029591,
+   "monthlyValue": 118123.43134753036,
+   "netValuePerMonth": -31876.568652469636,
+   "cohortValue": 214769.87517732792,
+   "netValueCohort": 64769.87517732792,
+   "breakEvenCpa": 96.80811808118082,
    "breakEvenCpaCohort": 176.01476014760146,
    "losesMoney": true,
    "losesMoneyCohort": false
   },
   "roas": {
-   "lifetime": 1.4922988376876565,
-   "month1": 0.8207643607282111
+   "lifetime": 1.4317991678488529,
+   "month1": 0.7874895423168691
   },
   "revenueModelMonth": {
-   "registrations": 9083.849618449121,
-   "activePlayers": 1271.7389465828771,
-   "ggr": 189407.1601680487,
-   "bonus": 66292.50605881703,
-   "ngr": 123114.65410923166,
-   "grossContribution": -26885.345890768338,
+   "registrations": 8715.578941757392,
+   "activePlayers": 1220.181051846035,
+   "ggr": 181728.35591927747,
+   "bonus": 63604.924571747106,
+   "ngr": 118123.43134753036,
+   "grossContribution": -31876.568652469636,
    "ngrPerPlayer": 96.80811808118081
   },
   "customerValue": {
    "paybackMonth": 2,
    "v12": 176.00262348570638,
-   "ltvToCac12m": 1.4921959399169,
+   "ltvToCac12m": 1.431700441683006,
    "curve": [
     96.80811808118081,
     140.37177121771217,
@@ -329,21 +329,21 @@
   "scenarios": [
    {
     "scenario": "Bear",
-    "projectedLtvPerUser": 148.86448339483394,
-    "projectedCohortValue": 189316.76129615033,
-    "ltvToCac": 1.2621117419743355
+    "projectedLtvPerUser": 149.61254612546125,
+    "projectedCohortValue": 182554.39390072873,
+    "ltvToCac": 1.217029292671525
    },
    {
     "scenario": "Base",
-    "projectedLtvPerUser": 175.13468634686345,
-    "projectedCohortValue": 222725.60152488272,
-    "ltvToCac": 1.4848373434992181
+    "projectedLtvPerUser": 176.01476014760146,
+    "projectedCohortValue": 214769.87517732792,
+    "ltvToCac": 1.4317991678488529
    },
    {
     "scenario": "Bull",
-    "projectedLtvPerUser": 201.40488929889295,
-    "projectedCohortValue": 256134.4417536151,
-    "ltvToCac": 1.7075629450241008
+    "projectedLtvPerUser": 202.41697416974168,
+    "projectedCohortValue": 246985.3564539271,
+    "ltvToCac": 1.6465690430261808
    }
   ],
   "integrity": []
@@ -373,16 +373,16 @@
    {
     "id": "c-cpa",
     "spend": 15400.000000000002,
-    "impressions": 1102915.131536423,
-    "clicks": 13234.981578437077,
-    "conversions": 330.87453946092694,
-    "cpa": 46.54332129963899,
-    "revenue": 39504.71069667066,
-    "roas": 2.5652409543292634,
-    "effectivePrice": 46.54332129963899,
+    "impressions": 570370.3703703705,
+    "clicks": 6844.444444444445,
+    "conversions": 171.11111111111114,
+    "cpa": 90,
+    "revenue": 20429.78269782698,
+    "roas": 1.326609266092661,
+    "effectivePrice": 90,
     "effectiveCtr": 1.2,
     "effectiveCr": 0,
-    "payback": 1,
+    "payback": 2,
     "spendShare": 18.780487804878053
    },
    {
@@ -448,12 +448,12 @@
   ],
   "totals": {
    "totalSpend": 82000,
-   "totalImpressions": 24677726.06812747,
-   "totalClicks": 390950.3975179368,
-   "totalConversions": 2801.3870357329492,
-   "blendedCpa": 29.271214207124252,
-   "projectedRevenue": 334471.1399563664,
-   "blendedRoas": 4.078916340931298,
+   "totalImpressions": 24145181.306961413,
+   "totalClicks": 384559.8603839442,
+   "totalConversions": 2641.6236073831333,
+   "blendedCpa": 31.04151544179737,
+   "projectedRevenue": 315396.2119575227,
+   "blendedRoas": 3.8462952677746673,
    "fixedSpend": 5000,
    "overBudget": false,
    "overBudgetBy": 0,
@@ -466,66 +466,66 @@
   "economics": {
    "computable": true,
    "monthlySpend": 82000,
-   "blendedCpa": 29.271214207124252,
-   "monthlyValue": 183959.12697600154,
-   "netValuePerMonth": 101959.12697600154,
-   "cohortValue": 334471.1399563664,
-   "netValueCohort": 252471.1399563664,
+   "blendedCpa": 31.04151544179737,
+   "monthlyValue": 173467.9165766375,
+   "netValuePerMonth": 91467.91657663751,
+   "cohortValue": 315396.2119575227,
+   "netValueCohort": 233396.21195752273,
    "breakEvenCpa": 65.66715867158672,
-   "breakEvenCpaCohort": 119.39483394833947,
+   "breakEvenCpaCohort": 119.39483394833948,
    "losesMoney": false,
    "losesMoneyCohort": false
   },
   "roas": {
-   "lifetime": 4.078916340931298,
-   "month1": 2.243403987512214
+   "lifetime": 3.8462952677746673,
+   "month1": 2.115462397276067
   },
   "revenueModelMonth": {
-   "registrations": 20009.90739809249,
-   "activePlayers": 2801.3870357329492,
-   "ggr": 283014.0415015408,
-   "bonus": 99054.91452553927,
-   "ngr": 183959.12697600154,
-   "grossContribution": 101959.12697600154,
+   "registrations": 18868.740052736666,
+   "activePlayers": 2641.6236073831333,
+   "ggr": 266873.7178102115,
+   "bonus": 93405.80123357402,
+   "ngr": 173467.9165766375,
+   "grossContribution": 91467.91657663751,
    "ngrPerPlayer": 65.66715867158672
   },
   "customerValue": {
    "paybackMonth": 1,
-   "v12": 119.38660137323932,
-   "ltvToCac12m": 4.078635089356221,
+   "v12": 119.38660137323933,
+   "ltvToCac12m": 3.8460300560096172,
    "curve": [
     65.66715867158672,
-    95.21738007380073,
-    108.51497970479703,
-    114.49889953874536,
-    117.19166346402213,
-    118.40340723039667,
-    118.94869192526521,
-    119.19407003795605,
-    119.30449018866692,
-    119.35417925648683,
-    119.37653933700578,
-    119.38660137323932
+    95.21738007380074,
+    108.51497970479704,
+    114.49889953874538,
+    117.19166346402214,
+    118.40340723039668,
+    118.94869192526522,
+    119.19407003795607,
+    119.30449018866693,
+    119.35417925648684,
+    119.3765393370058,
+    119.38660137323933
    ]
   },
   "scenarios": [
    {
     "scenario": "Bear",
-    "projectedLtvPerUser": 100.97818081180812,
-    "projectedCohortValue": 282878.9666180969,
-    "ltvToCac": 3.4497434953426453
+    "projectedLtvPerUser": 101.48560885608856,
+    "projectedCohortValue": 268086.78016389435,
+    "ltvToCac": 3.2693509776084673
    },
    {
     "scenario": "Base",
-    "projectedLtvPerUser": 118.79785977859778,
-    "projectedCohortValue": 332798.7842565846,
-    "ltvToCac": 4.058521759226641
+    "projectedLtvPerUser": 119.39483394833948,
+    "projectedCohortValue": 315396.2119575227,
+    "ltvToCac": 3.8462952677746673
    },
    {
     "scenario": "Bull",
-    "projectedLtvPerUser": 136.61753874538744,
-    "projectedCohortValue": 382718.60189507226,
-    "ltvToCac": 4.667300023110637
+    "projectedLtvPerUser": 137.3040590405904,
+    "projectedCohortValue": 362705.64375115116,
+    "ltvToCac": 4.423239557940867
    }
   ],
   "integrity": [

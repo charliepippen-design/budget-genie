@@ -1,5 +1,5 @@
 import { cohortPaybackMonth, monthlyValueShare, valuePerFtdByMonth } from '@/lib/cohort-value';
-import { buildScenarioEnvelope, type ScenarioEnvelopePoint, type StressAssumptions } from '@/lib/planning-insights';
+import { buildScenarioEnvelope, REFERENCE_CHURN_RATE, type ScenarioEnvelopePoint, type StressAssumptions } from '@/lib/planning-insights';
 
 // Single customer-value model shared by the dashboard LTV lab, /report and /output,
 // so payback, LTV:CAC and cohort value are the same number on every screen.
@@ -34,7 +34,7 @@ export interface PlanAggregate {
   blendedRoas: number;
 }
 
-export const DEFAULT_CHURN_RATE = 0.042;
+export const DEFAULT_CHURN_RATE = REFERENCE_CHURN_RATE;
 export const DEFAULT_LTV_ASSUMPTIONS: StressAssumptions = {
   churnRate: DEFAULT_CHURN_RATE,
   cpaMultiplier: 1,

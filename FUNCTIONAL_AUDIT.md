@@ -473,3 +473,81 @@ Non verificato:
 - testo generato dall'AI, che riceve le nuove cifre dal motore;
 - piani e share link reali in produzione e nel cloud di Vercel;
 - motore beta, mobile, login e pagamenti reali, come in sezione 8.
+
+## 12. Aggiornamento: CPA a contratto, indice di mercato, scenari e avvisi
+
+Data: 27 novembre 2026, stesso branch `fix/functional-pass`, nessun push. Questa sezione sostituisce quanto scritto in 4.5, nel punto 4 e nel punto 15 della sezione 9 e nella tabella 11.7 per le parti che riguardano i canali CPA e il fattore 0,995.
+
+### 12.1 Decisioni applicate
+
+1. **Il CPA a contratto è il prezzo pagato per FTD, a qualunque budget.** I rendimenti decrescenti non si applicano più ai canali con modello CPA: FTD = budget del canale ÷ CPA (`src/types/channel.ts:258-266`, commit `f0798d3`).
+2. **Il CPA a contratto non viene più moltiplicato per l'indice di costo dei mercati** (`src/lib/media-plan/channel-metrics.ts:80-84`). Prima un CPA di 50 € diventava 33,78 € con il mix di Tier di default e 120 € diventava 102,89 € nello scenario B.
+3. **Bear, Base e Bull non sono più corretti dello 0,5%.** Il fattore usava come riferimento un churn del 4,0% mentre il default dell'app è 4,2%. Ora il riferimento è il default (`REFERENCE_CHURN_RATE` in `src/lib/planning-insights.ts`), quindi a churn di default Base coincide con il valore del piano e Bear/Bull sono esattamente −15% e +15%.
+4. **Sui canali CPA non compaiono più gli avvisi di saturazione**: né "Approaching saturation ceiling and likely facing diminishing returns", né il banner e il conteggio "near saturation", né il suggerimento AI "extra budget there buys very little" (`src/lib/planning-insights.ts`, `src/engine/placeholder-engine.ts`).
+5. **Hybrid e RevShare restano soggetti ai rendimenti decrescenti e all'indice di mercato**, per decisione.
+
+### 12.2 Indice di costo e CPA per paese della tab Markets: come si legavano
+
+Verificato prima di modificare. I due valori non si sostituivano: il CPA per paese non diventava mai il prezzo di un canale.
+
+- La tab Markets tiene per ogni paese un CPA e un LTV di mercato (15 paesi, modificabili uno per uno).
+- Dai paesi o dai Tier attivi l'app ricava un CPA medio di mercato e lo divide per la media del Tier 1 (110,8 €). Il risultato è l'indice di costo: 1 con solo Tier 1, 0,676 con il mix di default 40/35/25.
+- L'indice moltiplicava il prezzo scritto nei canali CPM, CPC, CPA e Hybrid. Per il CPA questo riscalava un prezzo di contratto che l'utente aveva scritto a mano: la tabella mostrava 33,78 € dove era stato scritto 50 €.
+- Ora l'indice vale per CPM, CPC e la parte fissa di Hybrid. Cambiare i mercati non cambia più il costo per FTD di un canale CPA; cambia ancora il valore dei suoi FTD, perché l'indice di valore è rimasto com'è.
+
+### 12.3 Effetto sui tre scenari
+
+| Scenario | Grandezza | Sezione 11 | Dopo `f0798d3` (CPA senza rendimenti decrescenti) | Ora |
+|---|---|---:|---:|---:|
+| A | Costo per FTD | 91,65 € | 91,65 € | 91,65 € |
+| A | Base, valore coorte | 65.138 € | 65.138 € | 65.466 € |
+| B | Canale CPA, costo per FTD | 150,73 € | 102,89 € | 120,00 € |
+| B | FTD totali | 1.157 | 1.272 | 1.220 |
+| B | Costo per FTD | 129,65 € | 117,95 € | 122,93 € |
+| B | Net / month | −37.995 € | −26.885 € | −31.877 € |
+| C | Canale CPA, costo per FTD | 46,54 € | 46,54 € | 90,00 € |
+| C | FTD totali | 2.801 | 2.801 | 2.642 |
+| C | Costo per FTD | 29,27 € | 29,27 € | 31,04 € |
+| C | Net / month | 101.959 € | 101.959 € | 91.468 € |
+
+Lo scenario A non cambia nel costo per FTD perché usa solo Tier 1 (indice 1) e il suo canale CPA non ha tetto.
+
+### 12.4 Confronto con lo script indipendente
+
+**Coincidono 145 grandezze su 145** (121 nella sezione 11, 137 dopo `f0798d3`). Le 16 righe in più di payback per canale coincidono tutte.
+
+Lo script (`hand_calc.py`) è stato aggiornato in un solo punto: per i canali CPA il prezzo atteso è quello di contratto, senza indice di mercato. Già prima si aspettava il CPA senza rendimenti decrescenti e gli scenari senza il fattore 0,995.
+
+### 12.5 Effetto su altri piani
+
+| Piano | Costo per FTD prima di questa sezione | Ora |
+|---|---:|---:|
+| Piano demo iniziale, 50.000, Tier 40/35/25 | 80,24 € | 65,83 € |
+| Piano dell'onboarding iGaming, 50.000, nessun mercato scelto (Tier 1 al 100%) | 173,80 € | 167,40 € |
+
+- **Piano demo.** Il canale CPA passa da 67,97 € (50 € × 0,676, più rendimenti decrescenti) a 33,78 € dopo `f0798d3` e a 50,00 € ora. Il costo per FTD del piano è stato 80,24 €, poi 49,64 €, ora 65,83 €.
+- **Piano dell'onboarding.** Senza mercati l'onboarding imposta Tier 1 al 100%, quindi l'indice è 1 e la modifica dell'indice non lo tocca: 167,40 € viene dal solo punto 1.
+
+### 12.6 Test
+
+- `channel.test.ts`: il test dei rendimenti decrescenti usa un canale CPC; test nuovo sul CPA fisso a tre livelli di budget.
+- `channel-metrics.test.ts`: test nuovo, il CPA resta il prezzo di contratto con indice di mercato 0,5, 1 e 2.
+- `planning-insights.test.ts`: test nuovi, nessun avviso di saturazione su un canale CPA; a churn di default Base è il valore del piano e Bear/Bull sono −15% / +15%.
+- `widget-fields.test.ts`: il riferimento per "near saturation" esclude i canali CPA.
+
+| Controllo | Esito |
+|---|---|
+| Type-check | Passa |
+| Lint | Passa |
+| Unit test | Passa: 133 file, 3239 test |
+| Build | Passa |
+| E2E su dev server | 23 su 23, con Chrome di sistema come in sezione 2 |
+
+### 12.7 Cosa resta aperto
+
+1. **Piani generati per mercati economici.** I prezzi dei pacchetti di settore sono cifre da Tier 1 e l'indice li adattava al mercato. Per il canale CPA non succede più: un piano dell'onboarding iGaming da 50.000 € su India, Nigeria e Vietnam ha "Affiliates - CPA" a 200 € per FTD (prima 52,35 €), costo per FTD del piano 96,57 € (prima 65,72 €) e ROAS a vita 0,91x (prima 1,35x). Il generatore potrebbe scrivere nel canale il prezzo già adattato al mercato, come fa per i canoni fissi: è una scelta di prodotto, non applicata.
+2. **Il tetto di saturazione dei canali CPA non ha più effetto sui numeri**, ma il generatore di piani lo usa ancora per limitare il budget che assegna al canale e per l'avviso "pinned above its saturation point" (`src/lib/plan-generator.ts:248-260, 307`). Non toccato.
+3. **Il cursore Churn del What-if** sposta ancora Bear, Base e Bull quando si allontana dal 4,2%; rispetto a prima il risultato è più alto di mezzo punto a ogni posizione del cursore.
+4. **Motore beta** (`src/engine/v1`): non toccato. Applica ancora l'indice di mercato al CPA e il proprio avviso di saturazione.
+5. **Hybrid**: la parte fissa del prezzo è ancora moltiplicata per l'indice di mercato, per decisione.
+6. Restano aperti i punti 6-14 della sezione 9 e i punti di 11.11. Del punto 15 è chiuso solo il fattore 0,995.

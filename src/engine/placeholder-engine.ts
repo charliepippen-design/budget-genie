@@ -57,7 +57,9 @@ function channelInsight(
   return {
     spendSharePct: getSpendSharePct(channel, blended),
     paybackMonths: paybackMonths(channel, assumptions, industry),
-    nearSaturation: channel.isActive && ceiling > 0 && channel.metrics.spend > ceiling * 0.9,
+    // Never for a CPA deal: its price per FTD is fixed by contract, so there are no diminishing returns to warn about.
+    nearSaturation:
+      channel.isActive && channel.buyingModel !== 'CPA' && ceiling > 0 && channel.metrics.spend > ceiling * 0.9,
     saturationPct: ceiling > 0 ? Math.min(100, Math.round((channel.metrics.spend / ceiling) * 100)) : null,
     budgetSharePct: (channel.metrics.spend / (budget || 1)) * 100,
   };

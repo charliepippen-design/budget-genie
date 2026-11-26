@@ -192,6 +192,17 @@ describe('buildScenarioEnvelope', () => {
     expect(lifted[1].projectedLtvPerUser).toBeGreaterThan(base[1].projectedLtvPerUser);
   });
 
+  it('at the default churn Base is the plan value and Bear/Bull are exactly -15% / +15%', () => {
+    const result = buildScenarioEnvelope({
+      baseLtvPerUser: 300,
+      conversions: 100,
+      cpa: 100,
+      assumptions: BASE_ASSUMPTIONS,
+    });
+    expect(result.map((r) => r.projectedLtvPerUser)).toEqual([300 * 0.85, 300, 300 * 1.15]);
+    expect(result[1].projectedCohortValue).toBe(30000);
+  });
+
   it('high churnRate degrades LTV (retention factor <1)', () => {
     const lowChurn = buildScenarioEnvelope({
       baseLtvPerUser: 300,
@@ -314,6 +325,12 @@ describe('getEfficiencyAlerts', () => {
     const channel = makeChannel({ spend: 9100, saturationCeiling: 10000 });
     const alerts = getEfficiencyAlerts([channel]);
     expect(alerts.some((a) => a.severity === 'high')).toBe(true);
+  });
+
+  it('does not flag a CPA deal near its ceiling: the contract price per FTD does not move', () => {
+    const base = makeChannel({ spend: 9100, saturationCeiling: 10000 });
+    const cpaDeal = { ...base, buyingModel: 'CPA' as const, typeConfig: { ...base.typeConfig, buyingModel: 'CPA' as const } };
+    expect(getEfficiencyAlerts([cpaDeal]).some((a) => a.severity === 'high')).toBe(false);
   });
 
   it('flags low ROAS at above-average spend as medium severity', () => {

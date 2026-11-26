@@ -78,8 +78,9 @@ export function calculateChannelMetricsWithGeo(
   const valueIndex =
     resolvedGeoProfile.blendedLtv > 0 ? resolvedGeoProfile.blendedLtv / TIER1_REFERENCE.ltv : 1;
   const cpmOverridden = effectivePrice !== channel.typeConfig.price;
+  // A CPA deal is left out: its price is the contract amount paid per conversion, whatever the markets.
   const scalesWithMarket =
-    !cpmOverridden && ['CPM', 'CPC', 'CPA', 'HYBRID'].includes(channel.buyingModel);
+    !cpmOverridden && ['CPM', 'CPC', 'HYBRID'].includes(channel.buyingModel);
   if (scalesWithMarket) effectivePrice = effectivePrice * costIndex;
   const baseValue = channel.typeConfig.baselineMetrics.aov ?? multipliers.playerValue;
 

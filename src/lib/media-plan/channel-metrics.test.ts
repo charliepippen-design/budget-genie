@@ -105,6 +105,17 @@ describe('calculateChannelMetricsWithGeo', () => {
     expect(m.cpa).toBeCloseTo(m.spend / m.conversions, 6);
   });
 
+  it('CPA deal: the contract price is what one conversion costs in any market', () => {
+    const ch = withModel(channelById('affiliate-cpa'), 'CPA', 50);
+    [0.5, 1, 2].forEach((index) => {
+      const geo: GeoMarketProfile = { mode: 'tiers', blendedCpa: TIER1_REFERENCE.cpa * index, blendedLtv: TIER1_REFERENCE.ltv };
+      const m = calculateChannelMetricsWithGeo(ch, 0, DEFAULT_MULTIPLIERS, 5000, geo);
+      expect(m.effectivePrice).toBe(50);
+      expect(m.cpa).toBeCloseTo(50, 6);
+      expect(m.conversions).toBeCloseTo(100, 6);
+    });
+  });
+
   it('fixed-cost channel: price is not scaled by the market', () => {
     const ch = withModel(channelById('seo-content'), 'RETAINER', 1500);
     const geo: GeoMarketProfile = { mode: 'tiers', blendedCpa: TIER1_REFERENCE.cpa * 3, blendedLtv: TIER1_REFERENCE.ltv };

@@ -53,7 +53,8 @@ const cohortPayback = (channel: ChannelWithMetrics, g: EngineSource['globalMulti
 };
 const oldNearSaturation = (c: ChannelWithMetrics) => {
   const ceiling = c.typeConfig.baselineMetrics.saturationCeiling ?? 0;
-  return c.isActive && ceiling > 0 && c.metrics.spend > ceiling * 0.9;
+  // CPA deals never count: their price per FTD is fixed by contract.
+  return c.isActive && c.buyingModel !== 'CPA' && ceiling > 0 && c.metrics.spend > ceiling * 0.9;
 };
 
 beforeEach(() => localStorage.clear());
