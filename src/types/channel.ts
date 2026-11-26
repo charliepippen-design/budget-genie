@@ -258,8 +258,10 @@ export function calculateUnifiedMetrics(
   // Diminishing returns (Michaelis-Menten): each extra euro buys fewer conversions, so CPA
   // rises with spend. SaturationCeiling is the spend where efficiency is exactly halved.
   // If saturationCeiling is 0 or undefined, the decay is intentionally skipped.
+  // CPA deals are exempt: the price per conversion is set by contract and stays the same at any
+  // budget, so conversions are spend / price whatever ceiling the channel carries.
   const saturation = baselineMetrics.saturationCeiling;
-  if (saturation && saturation > 0 && finalSpend > 0) {
+  if (buyingModel !== 'CPA' && saturation && saturation > 0 && finalSpend > 0) {
     ftds = ftds / (1 + finalSpend / saturation);
   }
 

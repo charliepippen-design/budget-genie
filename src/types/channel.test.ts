@@ -250,21 +250,39 @@ describe('HYBRID model', () => {
 // ---------------------------------------------------------------------------
 
 describe('Saturation decay', () => {
+  // Was a CPA channel until 2026-11-27. Decided then: a CPA deal is a contract price per FTD and
+  // stays fixed at any budget, so diminishing returns are tested on bought media (CPC) instead.
   it('applies Michaelis-Menten decay when saturationCeiling is set', () => {
     const config: ChannelTypeConfig = {
       family: 'paid_media',
-      buyingModel: 'CPA',
-      price: 50,
-      baselineMetrics: { saturationCeiling: 5_000 },
+      buyingModel: 'CPC',
+      price: 0.5,
+      baselineMetrics: { conversionRate: 1, saturationCeiling: 5_000 },
     };
     const spend = 5_000;
     const result = calculateUnifiedMetrics(config, spend, 150);
-    // linear ftds = 100, decayFactor = 1 / (1 + 5000 / 5000) = 0.5 -> 50 effective FTDs
+    // linear ftds = 10,000 clicks * 1% = 100, decayFactor = 1 / (1 + 5000 / 5000) = 0.5 -> 50 effective FTDs
     // revenue = 50 * 150 = 7,500 and CPA doubles to 100
     expect(result.revenue).toBeCloseTo(7_500);
     expect(result.ftds).toBeCloseTo(50);
     expect(result.cpa).toBeCloseTo(100);
     expect(result.roas).toBeCloseTo(7_500 / 5_000);
+  });
+
+  it('CPA deal: the contract price per FTD is the same at any budget, ceiling or not', () => {
+    const config: ChannelTypeConfig = {
+      family: 'affiliate',
+      buyingModel: 'CPA',
+      price: 50,
+      baselineMetrics: { saturationCeiling: 5_000 },
+    };
+    for (const spend of [500, 5_000, 50_000]) {
+      const result = calculateUnifiedMetrics(config, spend, 150);
+      // FTDs = channel budget / CPA, at, below and far above the ceiling.
+      expect(result.ftds).toBeCloseTo(spend / 50);
+      expect(result.cpa).toBeCloseTo(50);
+      expect(result.revenue).toBeCloseTo((spend / 50) * 150);
+    }
   });
 
   it('skips decay when saturationCeiling is 0 (fully linear revenue)', () => {
