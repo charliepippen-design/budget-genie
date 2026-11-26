@@ -18,7 +18,7 @@
     "effectivePrice": 150,
     "effectiveCtr": 1,
     "effectiveCr": 0,
-    "payback": 73.26007326007326,
+    "payback": 2,
     "spendShare": 36
    },
    {
@@ -33,7 +33,7 @@
     "effectivePrice": 0,
     "effectiveCtr": 1,
     "effectiveCr": 0,
-    "payback": 34.18803418803418,
+    "payback": 1,
     "spendShare": 22.5
    },
    {
@@ -48,7 +48,7 @@
     "effectivePrice": 60,
     "effectiveCtr": 1,
     "effectiveCr": 0,
-    "payback": 48.84004884004883,
+    "payback": 1,
     "spendShare": 18
    },
    {
@@ -63,7 +63,7 @@
     "effectivePrice": 4,
     "effectiveCtr": 0.6,
     "effectiveCr": 1.2,
-    "payback": 27.133360466693794,
+    "payback": 1,
     "spendShare": 13.5
    },
    {
@@ -78,7 +78,7 @@
     "effectivePrice": 3000,
     "effectiveCtr": 1,
     "effectiveCr": 0.8,
-    "payback": 45.78754578754578,
+    "payback": 1,
     "spendShare": 10
    }
   ],
@@ -103,45 +103,45 @@
    "computable": true,
    "monthlySpend": 30000,
    "blendedCpa": 91.65102780081178,
-   "monthlyValue": 1489.3450000000003,
-   "netValuePerMonth": -28510.655,
+   "monthlyValue": 36006.14285714287,
+   "netValuePerMonth": 6006.14285714287,
    "cohortValue": 65465.71428571429,
    "netValueCohort": 35465.71428571429,
-   "breakEvenCpa": 4.550000000000001,
+   "breakEvenCpa": 110.00000000000004,
    "breakEvenCpaCohort": 200.00000000000003,
-   "losesMoney": true,
+   "losesMoney": false,
    "losesMoneyCohort": false
   },
   "roas": {
    "lifetime": 2.1821904761904762,
-   "month1": 0.04964483333333334
+   "month1": 1.2002047619047622
   },
   "revenueModelMonth": {
    "registrations": 2338.0612244897957,
    "activePlayers": 327.3285714285714,
-   "ggr": 2291.3,
-   "bonus": 801.955,
-   "ngr": 1489.3450000000003,
-   "grossContribution": -28510.655,
-   "ngrPerPlayer": 4.550000000000001
+   "ggr": 55394.065934065955,
+   "bonus": 19387.923076923085,
+   "ngr": 36006.14285714287,
+   "grossContribution": 6006.14285714287,
+   "ngrPerPlayer": 110.00000000000003
   },
   "customerValue": {
-   "paybackMonth": 4,
-   "v12": 292.8740935854009,
-   "ltvToCac12m": 3.1955352887249,
+   "paybackMonth": 1,
+   "v12": 199.98620949528905,
+   "ltvToCac12m": 2.1820400086502656,
    "curve": [
-    28.74,
-    56.62337998322285,
-    83.67139867107784,
-    109.90504013008545,
-    135.3449993425035,
-    160.01166947351183,
-    183.92513071789813,
-    207.10514061602757,
-    229.57112573535062,
-    251.34217461982672,
-    272.4370319154325,
-    292.8740935854009
+    110.00000000000003,
+    159.50000000000003,
+    181.77500000000003,
+    191.79875,
+    196.30943750000003,
+    198.33924687500001,
+    199.25266109375002,
+    199.66369749218754,
+    199.8486638714844,
+    199.931898742168,
+    199.9693544339756,
+    199.98620949528905
    ]
   },
   "scenarios": [
@@ -185,7 +185,7 @@
     "effectivePrice": 2.1435018050541514,
     "effectiveCtr": 3,
     "effectiveCr": 2,
-    "payback": 84.79787360653785,
+    "payback": 6,
     "spendShare": 24.8
    },
    {
@@ -200,7 +200,7 @@
     "effectivePrice": 4.287003610108303,
     "effectiveCtr": 0.4,
     "effectiveCr": 1.5,
-    "payback": 56.531915737691904,
+    "payback": 2,
     "spendShare": 20.666666666666668
    },
    {
@@ -215,7 +215,7 @@
     "effectivePrice": 102.88808664259928,
     "effectiveCtr": 1,
     "effectiveCr": 0,
-    "payback": 73.61711693841657,
+    "payback": 3,
     "spendShare": 24.8
    },
    {
@@ -230,7 +230,7 @@
     "effectivePrice": 42.87003610108303,
     "effectiveCtr": 1,
     "effectiveCr": 0,
-    "payback": 42.42917027496136,
+    "payback": 1,
     "spendShare": 12.4
    },
    {
@@ -245,7 +245,7 @@
     "effectivePrice": 20000,
     "effectiveCtr": 1,
     "effectiveCr": 1,
-    "payback": 65.12006512006512,
+    "payback": 2,
     "spendShare": 13.333333333333334
    },
    {
@@ -260,7 +260,7 @@
     "effectivePrice": 6000,
     "effectiveCtr": 1,
     "effectiveCr": 0.8,
-    "payback": 45.78754578754578,
+    "payback": 1,
     "spendShare": 4
    }
   ],
@@ -285,45 +285,45 @@
    "computable": true,
    "monthlySpend": 150000,
    "blendedCpa": 129.6480725108227,
-   "monthlyValue": 5264.251035764738,
-   "netValuePerMonth": -144735.74896423527,
+   "monthlyValue": 112004.88700643758,
+   "netValuePerMonth": -37995.11299356242,
    "cohortValue": 203645.24910261377,
    "netValueCohort": 53645.24910261377,
-   "breakEvenCpa": 4.550000000000001,
+   "breakEvenCpa": 96.8081180811808,
    "breakEvenCpaCohort": 176.01476014760144,
    "losesMoney": true,
    "losesMoneyCohort": false
   },
   "roas": {
    "lifetime": 1.357634994017425,
-   "month1": 0.03509500690509825
+   "month1": 0.7466992467095839
   },
   "revenueModelMonth": {
    "registrations": 8264.13035441874,
    "activePlayers": 1156.9782496186235,
-   "ggr": 8098.847747330366,
-   "bonus": 2834.5967115656276,
-   "ngr": 5264.251035764738,
-   "grossContribution": -144735.74896423527,
-   "ngrPerPlayer": 4.550000000000001
+   "ggr": 172315.21077913474,
+   "bonus": 60310.32377269716,
+   "ngr": 112004.88700643758,
+   "grossContribution": -37995.11299356242,
+   "ngrPerPlayer": 96.8081180811808
   },
   "customerValue": {
-   "paybackMonth": 5,
-   "v12": 288.34100121149817,
-   "ltvToCac12m": 2.22402844583307,
+   "paybackMonth": 2,
+   "v12": 176.00262348570635,
+   "ltvToCac12m": 1.3575413816585211,
    "curve": [
-    28.74,
-    56.53257030271793,
-    83.40659764272547,
-    109.39021353487632,
-    134.51080675656266,
-    158.79503611366974,
-    182.26884344437917,
-    204.95746681832244,
-    226.88545389173652,
-    248.0766753822342,
-    268.554338629583,
-    288.34100121149817
+    96.8081180811808,
+    140.37177121771214,
+    159.97541512915126,
+    168.79705488929886,
+    172.76679278136527,
+    174.55317483279515,
+    175.3570467559386,
+    175.71878912135318,
+    175.8815731857897,
+    175.95482601478616,
+    175.98778978783457,
+    176.00262348570635
    ]
   },
   "scenarios": [
@@ -367,7 +367,7 @@
     "effectivePrice": 0,
     "effectiveCtr": 1.2,
     "effectiveCr": 0,
-    "payback": 23.32499808514568,
+    "payback": 1,
     "spendShare": 42.25609756097561
    },
    {
@@ -382,7 +382,7 @@
     "effectivePrice": 46.54332129963899,
     "effectiveCtr": 1.2,
     "effectiveCr": 0,
-    "payback": 22.731780854524533,
+    "payback": 1,
     "spendShare": 18.780487804878053
    },
    {
@@ -397,7 +397,7 @@
     "effectivePrice": 0.7757220216606499,
     "effectiveCtr": 1.7,
     "effectiveCr": 0.4,
-    "payback": 5.571514915324641,
+    "payback": 1,
     "spendShare": 18.780487804878053
    },
    {
@@ -412,7 +412,7 @@
     "effectivePrice": 0.31028880866425995,
     "effectiveCtr": 1,
     "effectiveCr": 0.9,
-    "payback": 16.83835618853669,
+    "payback": 1,
     "spendShare": 14.085365853658537
    },
    {
@@ -442,7 +442,7 @@
     "effectivePrice": 5000,
     "effectiveCtr": 1.2,
     "effectiveCr": 2,
-    "payback": 40.70004070004069,
+    "payback": 2,
     "spendShare": 6.097560975609756
    }
   ],
@@ -467,45 +467,45 @@
    "computable": true,
    "monthlySpend": 82000,
    "blendedCpa": 29.271214207124252,
-   "monthlyValue": 12746.31101258492,
-   "netValuePerMonth": -69253.68898741508,
+   "monthlyValue": 183959.12697600154,
+   "netValuePerMonth": 101959.12697600154,
    "cohortValue": 334471.1399563664,
    "netValueCohort": 252471.1399563664,
-   "breakEvenCpa": 4.550000000000001,
+   "breakEvenCpa": 65.66715867158672,
    "breakEvenCpaCohort": 119.39483394833947,
-   "losesMoney": true,
+   "losesMoney": false,
    "losesMoneyCohort": false
   },
   "roas": {
    "lifetime": 4.078916340931298,
-   "month1": 0.15544281722664535
+   "month1": 2.243403987512214
   },
   "revenueModelMonth": {
    "registrations": 20009.90739809249,
    "activePlayers": 2801.3870357329492,
-   "ggr": 19609.709250130647,
-   "bonus": 6863.398237545726,
-   "ngr": 12746.31101258492,
-   "grossContribution": -69253.68898741508,
-   "ngrPerPlayer": 4.550000000000001
+   "ggr": 283014.0415015408,
+   "bonus": 99054.91452553927,
+   "ngr": 183959.12697600154,
+   "grossContribution": 101959.12697600154,
+   "ngrPerPlayer": 65.66715867158672
   },
   "customerValue": {
-   "paybackMonth": 2,
-   "v12": 303.30157086101275,
-   "ltvToCac12m": 10.361769372286336,
+   "paybackMonth": 1,
+   "v12": 119.38660137323932,
+   "ltvToCac12m": 4.078635089356221,
    "curve": [
-    28.74,
-    56.832269589206206,
-    84.28052076212532,
-    111.08929630217008,
-    137.2638934474329,
-    162.81029250302282,
-    187.73509011910815,
-    212.0454369686732,
-    235.74897957311086,
-    258.85380603716925,
-    281.368395467486,
-    303.30157086101275
+    65.66715867158672,
+    95.21738007380073,
+    108.51497970479703,
+    114.49889953874536,
+    117.19166346402213,
+    118.40340723039667,
+    118.94869192526521,
+    119.19407003795605,
+    119.30449018866692,
+    119.35417925648683,
+    119.37653933700578,
+    119.38660137323932
    ]
   },
   "scenarios": [
