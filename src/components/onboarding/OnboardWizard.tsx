@@ -535,11 +535,10 @@ export const OnboardWizard = () => {
                     <h3 className="text-lg font-semibold">{preset.label}</h3>
                     <p className="mt-2 text-sm text-slate-400">{preset.description}</p>
                     <div className="mt-4 rounded-xl border border-slate-700 bg-slate-950/80 p-4 text-sm text-slate-300 space-y-1">
-                      <p>Margin: {(preset.margin * 100).toFixed(1)}%</p>
+                      <p>Lifetime NGR per FTD: {format(preset.playerValue)}</p>
+                      <p>Monthly Retention Rate: {(preset.retentionRate * 100).toFixed(0)}%</p>
                       <p>Bonus Rate: {(preset.bonusRate * 100).toFixed(1)}%</p>
                       <p>Reg to FTD CVR: {(preset.regToFtdCvr * 100).toFixed(1)}%</p>
-                      <p>Player Value: {format(preset.playerValue)}</p>
-                      <p>Retention Rate: {(preset.retentionRate * 100).toFixed(0)}%</p>
                     </div>
                   </Card>
                 );
@@ -550,7 +549,7 @@ export const OnboardWizard = () => {
               <p className="text-sm font-semibold text-slate-200">Preview</p>
               <p className="mt-2 text-sm text-slate-400">
                 {selectedSubverticalPreset
-                  ? `${selectedSubverticalPreset.label}: margin ${(selectedSubverticalPreset.margin * 100).toFixed(1)}%, bonus ${(selectedSubverticalPreset.bonusRate * 100).toFixed(1)}%, reg to FTD ${(selectedSubverticalPreset.regToFtdCvr * 100).toFixed(1)}%, player value ${format(selectedSubverticalPreset.playerValue)}, retention ${(selectedSubverticalPreset.retentionRate * 100).toFixed(0)}%.`
+                  ? `${selectedSubverticalPreset.label}: lifetime NGR per FTD ${format(selectedSubverticalPreset.playerValue)}, monthly retention ${(selectedSubverticalPreset.retentionRate * 100).toFixed(0)}%, bonus ${(selectedSubverticalPreset.bonusRate * 100).toFixed(1)}%, reg to FTD ${(selectedSubverticalPreset.regToFtdCvr * 100).toFixed(1)}%.`
                   : 'Skip this if you want to enter your own revenue model inputs later.'}
               </p>
             </div>
@@ -748,7 +747,7 @@ export const OnboardWizard = () => {
 
               <Card className="border-slate-700 bg-slate-900 p-5">
                 <label className="text-sm font-semibold text-slate-200">
-                  Customer lifetime value
+                  {state.vertical === 'igaming' ? 'Lifetime NGR per FTD' : 'Customer lifetime value'}
                 </label>
                 <div className="relative mt-3">
                   <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
@@ -765,11 +764,13 @@ export const OnboardWizard = () => {
                     }
                     placeholder={String(selectedPreset?.defaultPlayerValue ?? '')}
                     className="h-12 border-slate-700 bg-slate-950 pl-10 text-lg text-white"
-                    aria-label="Customer lifetime value"
+                    aria-label={state.vertical === 'igaming' ? 'Lifetime NGR per FTD' : 'Customer lifetime value'}
                   />
                 </div>
                 <p className="mt-3 text-xs text-slate-500">
-                  How much does one customer spend with you over their lifetime?
+                  {state.vertical === 'igaming'
+                    ? 'Net gaming revenue (after bonuses) one first-time depositor brings in over their whole life. A lifetime total, not a monthly figure.'
+                    : 'How much does one customer spend with you over their lifetime?'}
                 </p>
               </Card>
             </div>

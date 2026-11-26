@@ -238,13 +238,31 @@ const GlobalMultipliers: React.FC = () => {
               </Label>
             </div>
             <p className={cn('text-xs', isDark ? 'text-slate-400' : 'text-slate-600')}>
-              Inputs drive the iGaming waterfall. Downstream values are computed and read-only.
+              A new depositor's lifetime NGR is earned month by month along the retention rate. The
+              figures below are this month's FTDs in their first month.
             </p>
             <p
               id="rate-input-hint"
               className={cn('text-xs', isDark ? 'text-slate-400' : 'text-slate-600')}
             >
               Enter rates as decimals between 0 and 1: 0.55 means 55%.
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-border/50 bg-muted/20 p-3">
+            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
+              Lifetime NGR per FTD
+            </p>
+            <p className="mt-1 font-mono text-sm" data-testid="lifetime-ngr-per-ftd">
+              {format(globalMultipliers.playerValue)}
+            </p>
+            <p className={cn('mt-1 text-xs', isDark ? 'text-slate-400' : 'text-slate-600')}>
+              Net gaming revenue (after bonuses) one first-time depositor brings in over their whole
+              life. It is a lifetime total, not a monthly figure: with a retention rate of{' '}
+              {(globalMultipliers.retentionRate * 100).toFixed(0)}%, {' '}
+              {((1 - Math.min(0.99, Math.max(0, globalMultipliers.retentionRate))) * 100).toFixed(0)}% of it is
+              earned in the first month. Set when the plan was created; markets and channels with their
+              own value adjust it.
             </p>
           </div>
 
@@ -299,58 +317,6 @@ const GlobalMultipliers: React.FC = () => {
                 )}
               />
             </div>
-            <div className="space-y-1">
-              <Label
-                className={cn(
-                  'text-xs uppercase tracking-wider',
-                  isDark ? 'text-slate-500' : 'text-slate-600'
-                )}
-              >
-                Turnover Rate
-              </Label>
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                value={globalMultipliers.turnoverRate}
-                onChange={(e) =>
-                  setGlobalMultipliers({
-                    turnoverRate: Math.max(0, parseFloat(e.target.value) || 0),
-                  })
-                }
-                className={cn(
-                  'h-10 text-sm',
-                  isDark
-                    ? 'bg-[#141414] border-slate-700 text-slate-200'
-                    : 'bg-white border-slate-300 text-slate-900'
-                )}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label
-                className={cn(
-                  'text-xs uppercase tracking-wider',
-                  isDark ? 'text-slate-500' : 'text-slate-600'
-                )}
-              >
-                Margin
-              </Label>
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                max="1"
-                aria-describedby="rate-input-hint"
-                value={globalMultipliers.margin}
-                onChange={(e) => setGlobalMultipliers({ margin: parseRateInput(e.target.value) })}
-                className={cn(
-                  'h-10 text-sm',
-                  isDark
-                    ? 'bg-[#141414] border-slate-700 text-slate-200'
-                    : 'bg-white border-slate-300 text-slate-900'
-                )}
-              />
-            </div>
             <div className="space-y-1 col-span-2">
               <Label
                 className={cn(
@@ -380,20 +346,20 @@ const GlobalMultipliers: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-lg border border-border/50 p-3 bg-muted/20">
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">GGR</p>
+              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">GGR (month 1)</p>
               <p className="mt-1 font-mono text-sm">{format(revenueModelOutputs.ggr)}</p>
             </div>
             <div className="rounded-lg border border-border/50 p-3 bg-muted/20">
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Bonus</p>
+              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Bonus (month 1)</p>
               <p className="mt-1 font-mono text-sm">{format(revenueModelOutputs.bonus)}</p>
             </div>
             <div className="rounded-lg border border-border/50 p-3 bg-muted/20">
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">NGR</p>
+              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">NGR (month 1)</p>
               <p className="mt-1 font-mono text-sm">{format(revenueModelOutputs.ngr)}</p>
             </div>
             <div className="rounded-lg border border-border/50 p-3 bg-muted/20">
               <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                Gross Contribution
+                Gross Contribution (month 1)
               </p>
               <p className="mt-1 font-mono text-sm">
                 {format(revenueModelOutputs.grossContribution)}

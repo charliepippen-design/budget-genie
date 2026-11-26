@@ -89,7 +89,8 @@ describe('OnboardWizard', () => {
     setDraft({ step: 3, budget: 20000, vertical: 'igaming' });
     const el = await render();
     const casino = IGAMING_SUBVERTICAL_PRESETS.casino;
-    expect(el.textContent).toContain(`Player Value: ${formatMoney(casino.playerValue, 'EUR')}`);
+    // The card names the figure for what it is since the lifetime-NGR decision (was "Player Value").
+    expect(el.textContent).toContain(`Lifetime NGR per FTD: ${formatMoney(casino.playerValue, 'EUR')}`);
     expect(el.textContent).not.toContain('$');
   });
 
