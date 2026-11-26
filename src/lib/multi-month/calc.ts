@@ -288,6 +288,8 @@ export function calculatePlanMetrics<M extends MonthMetricsInput = MonthData>(
         baseMonths.map((month) => ({
           ftds: month.totalConversions || 0,
           marketingCost: month.totalSpend || 0,
+          // `revenue` is the lifetime value of the month's cohort; each cohort keeps its own value per FTD.
+          valuePerFtd: month.totalConversions > 0 ? month.revenue / month.totalConversions : 0,
         })),
         normalizeIgamingRevenueInputs(revenueModel, revenueModel.playerValue)
       )

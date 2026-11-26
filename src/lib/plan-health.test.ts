@@ -12,10 +12,13 @@ const mults = {
 } as GlobalMultipliers;
 
 describe('computePlanHealth', () => {
+  // Value per FTD is the cohort's lifetime NGR (projectedRevenue / FTDs = 200), half of it earned
+  // in month 1 at 50% retention. Before, month 1 was playerValue x turnover x margin and
+  // projectedRevenue was ignored (the second case even passed 0), which is the old monthly-base reading.
   it('flags a losing iGaming plan and computes break-even CPA', () => {
-    // 1000 FTDs at CPA 110, NGR per FTD 100 -> 100k NGR vs 110k spend
+    // 1000 FTDs at CPA 110, month-1 NGR per FTD 100 -> 100k NGR vs 110k spend
     const h = computePlanHealth(
-      { totalSpend: 110000, totalConversions: 1000, projectedRevenue: 500000 },
+      { totalSpend: 110000, totalConversions: 1000, projectedRevenue: 200000 },
       'igaming',
       mults
     );
@@ -25,9 +28,9 @@ describe('computePlanHealth', () => {
     expect(h.blendedCpa).toBeCloseTo(110);
   });
 
-  it('is not losing when value per customer exceeds CPA', () => {
+  it('is not losing when month-1 value per customer exceeds CPA', () => {
     const h = computePlanHealth(
-      { totalSpend: 90000, totalConversions: 1000, projectedRevenue: 0 },
+      { totalSpend: 90000, totalConversions: 1000, projectedRevenue: 200000 },
       'igaming',
       mults
     );

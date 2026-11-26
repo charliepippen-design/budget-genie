@@ -3,7 +3,7 @@
 
 import { computePlanSnapshot, getSpendSharePct, isFixedCostChannel } from '@/lib/media-plan/plan-snapshot';
 import type { BlendedMetrics, ChannelWithMetrics, GlobalMultipliers } from '@/lib/media-plan/types';
-import { calculateIgamingRevenueMonth, normalizeIgamingRevenueInputs } from '@/lib/igaming-revenue-model';
+import { calculateIgamingRevenueMonth, cohortRevenueInputs } from '@/lib/igaming-revenue-model';
 import { computePlanEconomics } from '@/lib/plan-economics';
 import { roasPairFromEconomics } from '@/lib/roas-pair';
 import { buildLtvCurve, buildPlanScenarios, DEFAULT_CHURN_RATE } from '@/lib/ltv-model';
@@ -147,12 +147,12 @@ function compute(input: EngineInput): EngineResult {
     revenueModelMonth:
       input.industry === 'igaming'
         ? calculateIgamingRevenueMonth(
-            {
-              ftds: channels.reduce((sum, c) => sum + c.metrics.conversions, 0),
-              marketingCost: channels.reduce((sum, c) => sum + c.metrics.spend, 0),
-            },
+            { ftds: blended.totalConversions, marketingCost: blended.totalSpend },
             0,
-            normalizeIgamingRevenueInputs(input.assumptions, input.assumptions.playerValue)
+            cohortRevenueInputs(
+              input.assumptions,
+              blended.totalConversions > 0 ? blended.projectedRevenue / blended.totalConversions : 0
+            )
           )
         : null,
     strongestChannelId: [...spending].sort((a, b) => b.metrics.roas - a.metrics.roas)[0]?.id ?? null,

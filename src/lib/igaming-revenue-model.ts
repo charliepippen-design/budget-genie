@@ -1,17 +1,25 @@
+import { cohortMonthlyNgr, monthlyValueShare } from '@/lib/cohort-value';
 import type { Vertical, IgamingSubvertical } from '@/lib/vertical-presets';
 
 export interface IgamingRevenueInputs {
+  /** Lifetime NGR of one FTD (see cohort-value.ts). Not a monthly base. */
   playerValue: number;
+  /** Monthly retention: sets how the lifetime value is spread over the months. */
   retentionRate: number;
   regToFtdCvr: number;
+  /** Kept so saved plans load unchanged. No longer part of any calculation. */
   turnoverRate: number;
+  /** Kept so saved plans load unchanged. No longer part of any calculation. */
   margin: number;
+  /** Share of GGR given back as bonuses: GGR = NGR / (1 - bonusRate). */
   bonusRate: number;
 }
 
 export interface IgamingRevenueMonthInput {
   ftds: number;
   marketingCost: number;
+  /** Lifetime NGR per FTD of this month's cohort; defaults to the inputs' `playerValue`. */
+  valuePerFtd?: number;
 }
 
 export interface IgamingRevenueMonthValues {
@@ -130,6 +138,47 @@ export function normalizeIgamingRevenueInputs(
   };
 }
 
+/**
+ * `playerValue` is the lifetime NGR per FTD of the cohort the figures are for: the plan's blended,
+ * market-adjusted value, not the raw setting. Rates come from the plan's assumptions.
+ */
+export function cohortRevenueInputs(
+  partial: Partial<IgamingRevenueInputs> | undefined,
+  valuePerFtd: number
+): IgamingRevenueInputs {
+  return {
+    ...normalizeIgamingRevenueInputs(partial, valuePerFtd),
+    playerValue: Number.isFinite(valuePerFtd) ? Math.max(0, valuePerFtd) : 0,
+  };
+}
+
+/** GGR, bonus and contribution read backwards from the month's NGR. */
+function waterfall(
+  ngr: number,
+  ftds: number,
+  activePlayers: number,
+  marketingCost: number,
+  inputs: IgamingRevenueInputs,
+  valuePerFtd: number
+): IgamingRevenueMonthValues {
+  // NGR is what is left of GGR after bonuses, so GGR is NGR before the bonus share.
+  const ggr = inputs.bonusRate < 1 ? ngr / (1 - inputs.bonusRate) : ngr;
+  return {
+    registrations: inputs.regToFtdCvr > 0 ? ftds / inputs.regToFtdCvr : 0,
+    activePlayers,
+    ggr,
+    bonus: ggr - ngr,
+    ngr,
+    grossContribution: ngr - marketingCost,
+    // NGR of one FTD in the month it converts.
+    ngrPerPlayer: valuePerFtd * monthlyValueShare(inputs.retentionRate, 1),
+  };
+}
+
+/**
+ * One month of the waterfall. NGR is the month's slice of the players' lifetime value
+ * (cohort-value.ts): each active player earns `playerValue * (1 - retention)` this month.
+ */
 export function calculateIgamingRevenueMonth(
   input: IgamingRevenueMonthInput,
   previousActivePlayers: number,
@@ -137,38 +186,32 @@ export function calculateIgamingRevenueMonth(
 ): IgamingRevenueMonthValues {
   const ftds = Math.max(0, input.ftds);
   const marketingCost = Math.max(0, input.marketingCost);
+  const valuePerFtd = Math.max(0, input.valuePerFtd ?? inputs.playerValue);
   const activePlayers = Math.max(0, previousActivePlayers * inputs.retentionRate + ftds);
-  const registrations = inputs.regToFtdCvr > 0 ? ftds / inputs.regToFtdCvr : 0;
-  const ggr = activePlayers * inputs.playerValue * inputs.turnoverRate * inputs.margin;
-  const bonus = ggr * inputs.bonusRate;
-  const ngr = ggr - bonus;
-  const ngrPerPlayer =
-    inputs.playerValue * inputs.turnoverRate * inputs.margin * (1 - inputs.bonusRate);
-
-  return {
-    registrations,
-    activePlayers,
-    ggr,
-    bonus,
-    ngr,
-    grossContribution: ngr - marketingCost,
-    ngrPerPlayer,
-  };
+  const ngr = activePlayers * valuePerFtd * monthlyValueShare(inputs.retentionRate, 1);
+  return waterfall(ngr, ftds, activePlayers, marketingCost, inputs, valuePerFtd);
 }
 
+/** Month after month: every cohort acquired so far keeps earning its share of lifetime value. */
 export function calculateIgamingRevenueSeries(
   months: IgamingRevenueMonthInput[],
   inputs: IgamingRevenueInputs
 ): IgamingRevenueMonthValues[] {
+  const ftdsByMonth = months.map((month) => Math.max(0, month.ftds));
+  const valuePerFtd = months.map((month) => Math.max(0, month.valuePerFtd ?? inputs.playerValue));
+  const ngrByMonth = cohortMonthlyNgr({ valuePerFtd, retentionRate: inputs.retentionRate, ftdsByMonth });
   let previousActivePlayers = 0;
 
   return months.map((month, index) => {
-    const values = calculateIgamingRevenueMonth(
-      month,
-      index === 0 ? 0 : previousActivePlayers,
-      inputs
+    const activePlayers = Math.max(0, previousActivePlayers * inputs.retentionRate + ftdsByMonth[index]);
+    previousActivePlayers = activePlayers;
+    return waterfall(
+      ngrByMonth[index],
+      ftdsByMonth[index],
+      activePlayers,
+      Math.max(0, month.marketingCost),
+      inputs,
+      valuePerFtd[index]
     );
-    previousActivePlayers = values.activePlayers;
-    return values;
   });
 }

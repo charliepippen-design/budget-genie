@@ -1,7 +1,7 @@
 import {
   calculateIgamingRevenueMonth,
   isIgamingVertical,
-  normalizeIgamingRevenueInputs,
+  cohortRevenueInputs,
 } from '@/lib/igaming-revenue-model';
 import type { Vertical } from '@/lib/vertical-presets';
 import type { ChannelWithMetrics, FtdVelocityMetrics, GlobalMultipliers } from './types';
@@ -48,7 +48,7 @@ export function computeFtdVelocity(
   const registrations = ftds > 0 ? ftds / registrationToFtdRate : 0;
 
   const projectedRevenue = unlocked.reduce((sum, ch) => sum + ch.metrics.revenue, 0);
-  const igamingInputs = normalizeIgamingRevenueInputs(globalMultipliers, globalMultipliers.playerValue);
+  const igamingInputs = cohortRevenueInputs(globalMultipliers, ftds > 0 ? projectedRevenue / ftds : 0);
   const waterfall = isIgamingVertical(vertical)
     ? calculateIgamingRevenueMonth({ ftds, marketingCost: 0 }, 0, igamingInputs)
     : null;

@@ -18,12 +18,14 @@ const mults = {
   bonusRate: 0,
 } as GlobalMultipliers;
 
-// Month-1 NGR per FTD = 25; lifetime cohort value per FTD = 100. Spend 40k => loses money in month 1.
+// Lifetime NGR per FTD = 100, half of it (50) earned in month 1 at 50% retention. Spend was 40k
+// when month 1 was read as 100 x margin = 25 per FTD; 80k keeps the case this test is about:
+// lifetime ROAS above 1x, month-1 ROAS below.
 const losing = {
-  totalSpend: 40000,
+  totalSpend: 80000,
   totalConversions: 1000,
   projectedRevenue: 100000,
-  blendedRoas: 2.5,
+  blendedRoas: 1.25,
 };
 
 describe('roas pair', () => {
@@ -34,8 +36,8 @@ describe('roas pair', () => {
 
   it('losing plan: lifetime ROAS stays above 1x while Month-1 ROAS is below 1x', () => {
     const pair = computeRoasPair(losing, 'igaming', mults);
-    expect(pair.lifetime).toBe(2.5);
-    expect(pair.month1).toBeCloseTo(25000 / 40000);
+    expect(pair.lifetime).toBe(1.25);
+    expect(pair.month1).toBeCloseTo(50000 / 80000);
     expect(pair.month1).toBeLessThan(1);
   });
 
@@ -49,7 +51,7 @@ describe('roas pair', () => {
   it('is null when the plan is not computable', () => {
     const pair = computeRoasPair({ ...losing, totalConversions: 0 }, 'igaming', mults);
     expect(pair.month1).toBeNull();
-    expect(formatRoasPair(pair)).toBe(`${LIFETIME_ROAS_LABEL} 2.50x, ${MONTH1_ROAS_LABEL} n/a`);
+    expect(formatRoasPair(pair)).toBe(`${LIFETIME_ROAS_LABEL} 1.25x, ${MONTH1_ROAS_LABEL} n/a`);
   });
 
   it('formats both labels', () => {

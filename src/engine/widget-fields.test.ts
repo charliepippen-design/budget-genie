@@ -4,7 +4,7 @@ import { computePlanSnapshot, getSpendSharePct } from '@/lib/media-plan/plan-sna
 import type { ChannelWithMetrics } from '@/lib/media-plan/types';
 import { generatePlan } from '@/lib/plan-generator';
 import { computeRoasPair } from '@/lib/roas-pair';
-import { calculateIgamingRevenueMonth, normalizeIgamingRevenueInputs } from '@/lib/igaming-revenue-model';
+import { calculateIgamingRevenueMonth, cohortRevenueInputs } from '@/lib/igaming-revenue-model';
 import { buildBudgetUtilization, buildGroupSpendTotals, buildRoasTrendData } from '@/lib/planning-insights';
 import { computePlanResult, getEngine, selectEngineInput } from '@/engine';
 import type { EngineSource } from '@/engine/input';
@@ -128,16 +128,18 @@ describe.each<[Industry, number]>([
         expect(result.revenueModelMonth).toBeNull();
         continue;
       }
+      // The widget's month is the first-month slice of the cohort's own lifetime value per FTD
+      // (market-adjusted), no longer playerValue x turnover x margin.
       const channels = computePlanSnapshot(state).channels;
       const g = state.globalMultipliers;
+      const ftds = channels.reduce((s, c) => s + c.metrics.conversions, 0);
+      const lifetimeValue = channels.reduce((s, c) => s + c.metrics.revenue, 0);
       const old = calculateIgamingRevenueMonth(
-        {
-          ftds: channels.reduce((s, c) => s + c.metrics.conversions, 0),
-          marketingCost: channels.reduce((s, c) => s + c.metrics.spend, 0),
-        },
+        { ftds, marketingCost: channels.reduce((s, c) => s + c.metrics.spend, 0) },
         0,
-        normalizeIgamingRevenueInputs(g, g.playerValue)
+        cohortRevenueInputs(g, ftds > 0 ? lifetimeValue / ftds : 0)
       );
+      expect(old.ngr).toBeLessThanOrEqual(lifetimeValue + 1e-6);
       expect(result.revenueModelMonth).toEqual(old);
     }
   });

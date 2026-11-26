@@ -1,7 +1,7 @@
 import {
   calculateIgamingRevenueMonth,
   isIgamingVertical,
-  normalizeIgamingRevenueInputs,
+  cohortRevenueInputs,
 } from '@/lib/igaming-revenue-model';
 import type { GlobalMultipliers } from '@/hooks/use-media-plan-store';
 import type { Vertical } from '@/lib/vertical-presets';
@@ -17,8 +17,9 @@ export interface PlanEconomicsInput {
  * The plan's P&L on two explicit periods. Every screen that shows a net value,
  * loss warning or break-even CPA must read it from here.
  *
- *   month 1 : value earned in the first month (iGaming NGR waterfall, no retention
- *             carry-over; other verticals: projected revenue) minus this month's spend.
+ *   month 1 : value earned in the first month (iGaming: the first-month share of the cohort's
+ *             lifetime NGR, see cohort-value.ts; other verticals: projected revenue) minus
+ *             this month's spend.
  *   cohort  : lifetime value of the customers acquired this month minus the same spend.
  */
 export interface PlanEconomics {
@@ -76,7 +77,8 @@ export function computePlanEconomics(
   const cohortValue = plan.projectedRevenue;
   let monthlyValue = cohortValue;
   if (isIgamingVertical(vertical)) {
-    const inputs = normalizeIgamingRevenueInputs(multipliers, multipliers.playerValue);
+    // The cohort's own lifetime value per FTD (market-adjusted), so month 1 is a slice of `cohortValue`.
+    const inputs = cohortRevenueInputs(multipliers, cohortValue / totalConversions);
     monthlyValue = calculateIgamingRevenueMonth(
       { ftds: totalConversions, marketingCost: totalSpend },
       0,
