@@ -303,3 +303,173 @@ cd scripts/functional-audit && python3 hand_calc.py
 ```
 
 Il secondo comando scrive `engine-out.json` con l'output del motore attivo; il terzo stampa le differenze e scrive `comparison.md` con tutte le 145 righe.
+
+## 11. Aggiornamento: il valore giocatore è l'NGR a vita per FTD
+
+Data: 26 novembre 2026, stesso branch `fix/functional-pass`, nessun push. Le sezioni 4.1-4.4 e 6 descrivono lo stato **prima** di questo intervento; qui c'è il dopo.
+
+### 11.1 Decisioni applicate
+
+1. **Valore giocatore = NGR a vita per FTD.** Non è più una base mensile.
+2. **Curva: il tasso di retention mensile di Assumptions.** Un FTD rende nel primo mese la quota (1 − retention) del suo valore a vita, e ogni mese successivo rende il mese precedente moltiplicato per la retention. Con retention 45%: 55% nel mese 1, poi 24,75%, 11,1% e così via. La somma su tutti i mesi è esattamente il valore a vita.
+3. **Campi Margin e Turnover rate nascosti** in Assumptions: non entrano più in nessuna cifra.
+4. **GGR e NGR mensili adattati ai mercati**, come effetto accettato: escono dal valore a vita della coorte, che è già adattato.
+
+### 11.2 Chi leggeva il valore giocatore, e come (punto 1 della richiesta)
+
+| Uso | Dove |
+|---|---|
+| Totale a vita per FTD | `src/types/channel.ts:166` e `:267` (valore e ROAS di ogni canale); `src/lib/media-plan/channel-metrics.ts:84` e `:96` (lo stesso, scalato per mercato); `src/lib/ltv-model.ts`, `buildPlanScenarios` (Bear/Base/Bull); `src/lib/optimization-logic.ts:46` ("Auto-Fix Allocations"); motore beta `src/engine/v1/*` |
+| Base mensile (valore × turnover × margine × (1 − bonus)) | `src/lib/igaming-revenue-model.ts` (GGR, bonus, NGR); `src/lib/plan-economics.ts` ("Net / month", break-even, Month-1 ROAS); `src/engine/placeholder-engine.ts` (payback per canale, riquadro di Assumptions); `src/engine/placeholder-timeline.ts` e `src/lib/multi-month/calc.ts` (Timeline); `src/lib/media-plan/selectors.ts` (funnel della tab Markets) |
+| Né l'una né l'altra: 15% del valore al mese | `src/lib/ltv-model.ts`, `baselineLtvCurve` (curva a 12 mesi, payback del piano, What-if) |
+
+### 11.3 Cosa ho cambiato
+
+| Commit | Cosa | File principali |
+|---|---|---|
+| `3cb327e` | Fonte unica: quote mensili, valore cumulato, NGR mensile di coorti sovrapposte, payback di coorte | `src/lib/cohort-value.ts` e test |
+| `6f05320` | GGR, bonus, NGR, "Net / month", break-even, Month-1 ROAS, funnel Markets e Timeline leggono dalla fonte unica | `src/lib/igaming-revenue-model.ts`, `src/lib/plan-economics.ts`, `src/engine/placeholder-engine.ts`, `src/lib/media-plan/selectors.ts`, `src/lib/multi-month/calc.ts` |
+| `7e634b5` | Curva a 12 mesi, valore a 12 mesi, payback del piano e per canale, What-if leggono dalla fonte unica | `src/lib/ltv-model.ts`, `src/engine/placeholder-engine.ts`, `src/engine/placeholder-what-if.ts`, `src/lib/payback-label.ts`, Overview, pagina condivisa, Report, Plan |
+| `5aaf1d1` | Etichetta "Lifetime NGR per FTD" con nota di aiuto; campi Margin e Turnover rimossi; test sui piani salvati | `src/components/dashboard/SettingsConsole.tsx`, `src/components/onboarding/OnboardWizard.tsx` |
+| `1c5f48c` | Script indipendente aggiornato alla nuova definizione | `scripts/functional-audit/` |
+
+**La funzione unica.** `cohortMonthlyNgr` in `src/lib/cohort-value.ts` prende valore a vita per FTD, tasso di retention e FTD di ogni mese, e restituisce l'NGR mensile sommando tutte le coorti acquisite fino a quel mese. Nello stesso file stanno il valore cumulato dopo N mesi e il payback. Il GGR è l'NGR diviso (1 − bonus); il bonus è la differenza.
+
+**Quale valore per FTD.** È quello della coorte del piano: valore a vita totale diviso FTD. Tiene conto dei mercati e dei canali che hanno un proprio valore per FTD.
+
+**Segnalazione sul motore di default.** Questi commit cambiano formule del motore di default, per le sole pianificazioni iGaming. Gli altri settori (e-commerce, SaaS, lead gen) non sono toccati: per loro curva, payback e "Net / month" sono quelli di prima, contraddizioni comprese. Il motore beta "Response curves" non è stato modificato.
+
+**What-if.** Churn e tipo di decadimento agiscono sulla retention del piano con la regola che il motore beta usava già: retention elevata a (churn scelto / 4,2%) × velocità del tipo di decadimento. Al valore di default la curva è quella del piano. Un churn più alto abbassa anche il valore a vita, perché il primo mese resta uguale e i successivi rendono meno. Non ho introdotto formule nuove.
+
+### 11.4 Payback: cosa esisteva e cosa ho tenuto
+
+| Definizione | Dove era | Esito |
+|---|---|---|
+| Primo mese in cui una curva da 15% del valore al mese supera il costo per FTD | Overview, Report, Plan, pagina condivisa, What-if | Sostituita |
+| Costo per FTD / (NGR mensile per giocatore × retention) | Tab Channels | Sostituita |
+| **Payback di coorte**: primo mese in cui l'NGR cumulato di un FTD copre il costo di acquisizione di quel FTD | Nuova fonte unica | **Tenuta, unica** |
+| Mese di pareggio del piano: primo mese in cui il profitto cumulato della Timeline (NGR − spesa − 15% di costi operativi) torna positivo | Solo in "Scenario Comparison", etichetta "Break-even Month" | Lasciata com'è: ha già un'etichetta diversa. Il pannello resta scollegato (sezione 7) |
+
+- Per il piano il costo è il costo per FTD medio; per ogni canale è il costo per FTD di quel canale, con il valore per FTD di quel canale.
+- Se il valore a vita è sotto il costo, il payback non esiste. Le schermate ora lo dicono ("No payback: lifetime value per FTD is below its cost", "Never", "—") invece di "12+ months".
+- Il payback può cadere oltre il mese 12: in quel caso viene mostrato il mese reale.
+
+### 11.5 Etichetta e salvataggio
+
+- **Etichetta.** In Assumptions c'è ora il riquadro "Lifetime NGR per FTD" con la nota: è il ricavo netto di gioco, dopo i bonus, di un nuovo depositante su tutta la sua vita; è un totale, non una cifra mensile; indica quanta parte viene incassata nel primo mese. Nell'onboarding guidato la scheda del preset e il campo del benchmark proprio usano lo stesso nome. GGR, Bonus, NGR e Gross Contribution sono etichettati "(month 1)".
+- **Il riquadro è in sola lettura.** Rendere il valore modificabile dalla dashboard è il punto 14 della sezione 9, che non ho toccato.
+- **Salvataggio: nessuna conversione e nessuna nuova versione dello schema.** Il numero salvato (`playerValue`, in `localStorage`, nei progetti, nel cloud e negli share link) era già il valore a vita per ROAS e valore proiettato: quelle cifre restano identiche. Cambiano solo le cifre mensili, che è lo scopo dell'intervento. Convertire il numero avrebbe alterato piani corretti.
+- **Niente si perde.** Margine e turnover restano nei dati salvati, solo non vengono più usati. Un test (`src/lib/media-plan/saved-plan-meaning.test.ts`) carica un piano salvato con i vecchi campi e verifica che le cifre a vita non cambino e che quelle mensili restino entro il valore a vita.
+- **Share link già creati.** Sono istantanee dei dati, non delle cifre: aprendoli mostreranno le nuove cifre mensili. Non l'ho verificato su un link reale di produzione.
+
+### 11.6 Prima e dopo sulle tre contraddizioni
+
+**1. Valore a vita per FTD contro valore implicito nelle cifre mensili**
+
+| Scenario | Valore a vita usato per il ROAS | Implicito nei mesi, prima | Implicito nei mesi, dopo |
+|---|---:|---:|---:|
+| A | 200,00 | 8,27 | 200,00 |
+| B | 176,01 | 7,28 | 176,01 |
+| C | 119,39 | 4,94 | 119,39 |
+
+**2. Payback**
+
+| Scenario | Prima: piano / canali / dal modello ricavi | Dopo: una sola definizione |
+|---|---|---|
+| A | mese 4 / da 27 a 73 mesi / mai | piano mese 1; canali mese 1 o 2 |
+| B | mese 5 / da 42 a 85 mesi / mai | piano mese 2; canali dal mese 1 al 6 |
+| C | mese 2 / da 6 a 41 mesi / mai | piano mese 1; canali mese 1 o 2 |
+
+Il payback per canale coincide con il calcolo a mano in tutti i 16 canali attivi dei tre scenari.
+
+**3. Valore a 12 mesi contro valore a vita**
+
+| Scenario | Valore a vita | 12 mesi, prima | 12 mesi, dopo |
+|---|---:|---:|---:|
+| A | 200,00 | 292,87 | 199,99 |
+| B | 176,01 | 288,34 | 176,00 |
+| C | 119,39 | 303,30 | 119,39 |
+
+**Cifre del primo mese**
+
+| Scenario | Net mese 1, prima | Net mese 1, dopo |
+|---|---:|---:|
+| A (budget 30.000) | −28.511 | +6.006 |
+| B (budget 150.000) | −144.736 | −37.995 |
+| C (spesa 82.000) | −69.254 | +101.959 |
+
+**Piano del QuickStart (iGaming, 50.000 €, Germania + Canada), letto nel browser**
+
+| Cifra | Prima | Dopo |
+|---|---:|---:|
+| Net / month | −46.786 € | −19.061 € |
+| Month-1 ROAS | 0,06x | 0,62x |
+| Costo per FTD di pareggio al mese 1 | 11 € | 108 € |
+| Payback del piano | mese 6 | mese 3 |
+| Payback di Affiliates CPA | 38,1 mesi | 5 mesi |
+| Valore a 12 mesi per FTD (What-if) | 361 € | 240 € (uguale al valore a vita) |
+| LTV:CAC a 12 mesi contro scenario Base | 2,06x contro 1,37x | 1,37x contro 1,37x |
+| NGR del mese 1: Overview contro Timeline | 3.214 € contro 2.700 € | 30.939 € contro 30.900 € |
+
+Valore proiettato (68.754 €), FTD (286), costo per FTD (175 €) e ROAS a vita (1,38x) non sono cambiati.
+
+### 11.7 Confronto con lo script indipendente
+
+`scripts/functional-audit/hand_calc.py` ricalcola i tre scenari con la nuova definizione, sempre senza codice dell'app. **Coincidono 121 grandezze su 145; prima erano 109.** Scenario A: 41 su 45. Scenario B: 30 su 50. Scenario C: 50 su 50.
+
+Le 24 differenze rimaste hanno due sole cause, entrambe fuori dal perimetro di questo intervento:
+
+| Differenze | Causa | Punto della sezione 9 |
+|---|---|---|
+| 20 nello scenario B: FTD, costo per FTD, valore e ROAS del canale Affiliates CPA, e i totali che ne discendono (FTD, costo per FTD, valore, ROAS, registrazioni, GGR, bonus, NGR, contribuzione, Net / month, Bear/Base/Bull) | I rendimenti decrescenti alzano il costo del contratto CPA: 150,73 € invece di 102,89 € | 4, non toccato |
+| 4 nello scenario A: Bear e Bull, valore e LTV:CAC | Fattore fisso 0,995 sugli scenari: tutti e tre sono lo 0,5% sotto il piano, al limite della tolleranza | 15, non toccato |
+
+Nota sul metodo: le righe di payback per canale sono 16 righe in più rispetto alle 145 e usano costo e valore per FTD del canale così come li calcola l'app. Verificano la definizione di payback, non quei due input.
+
+### 11.8 Effetti su altri punti della sezione 9
+
+| Punto | Effetto |
+|---|---|
+| 5, GGR e mercati | **Risolto** come effetto collaterale accettato: lo scenario C ora coincide in tutte le 50 righe |
+| 6, Timeline e canali Hybrid/RevShare | **Risolto in parte**, senza che l'abbia cercato: l'NGR della Timeline ora parte dal valore a vita della coorte, che comprende quei canali, quindi GGR, NGR e profitto tornano a coincidere con l'Overview. Il conteggio di conversioni e giocatori attivi resta sbagliato (244 invece di 286): quella riga di codice non è stata toccata |
+| 2 e 3, payback e curva a 12 mesi | Risolti: erano l'oggetto dell'intervento |
+| 4, 7, 8-13, 14, 15 e selettore valuta | Non toccati |
+
+### 11.9 Test
+
+Tutte le modifiche ai test hanno un commento che ne spiega il motivo.
+
+- **Aspettative riscritte** perché codificavano la lettura "base mensile": `igaming-revenue-model.test.ts` (GGR 900 → 9.000, NGR 675 → 6.750 per 100 FTD da 150 €), `plan-economics.test.ts`, `plan-health.test.ts`, `roas-pair.test.ts`. Dove serviva un piano in perdita al mese 1 ho alzato la spesa del caso di prova, perché con la nuova lettura quello vecchio non perde più.
+- **Riferimenti "pre-port" aggiornati**: `engine-port.test.tsx`, `what-if-port.test.tsx`, `widget-fields.test.ts` confrontavano il motore con una copia della vecchia matematica. Per iGaming il riferimento è ora la curva del valore a vita; per gli altri settori è rimasto quello vecchio.
+- **Test nuovi**: la somma delle quote mensili è 1; il valore dopo N mesi non supera mai il valore a vita; la serie mensile coincide con la fonte unica; il payback coincide con una ricerca mese per mese; margine e turnover non cambiano alcuna cifra; i piani salvati si caricano invariati.
+
+### 11.10 Esito dei controlli
+
+| Controllo | Esito |
+|---|---|
+| Type-check | Passa |
+| Lint | Passa, 0 avvisi |
+| Unit test | Passa: 133 file, 3235 test (erano 3186) |
+| Build | Passa |
+| E2E su dev server | 23 su 23, con Chrome di sistema come in sezione 2 |
+| E2E su build di produzione | 7 su 7, stessa nota |
+
+Verifica nel browser dopo le modifiche: Overview, Channels, Timeline, Markets, What-if, Assumptions e Report mostrano le cifre della tabella 11.6. Alzando la retention da 0,55 a 0,70 il "Net / month" scende e il valore a vita resta fermo, come previsto dalla curva.
+
+### 11.11 Cosa resta aperto o non verificato
+
+Punti nuovi, emersi da questo intervento, su cui serve una tua decisione:
+
+1. **Il What-if mostra ancora "Churn 4,2%/mo".** È il comando di stress, letto in rapporto al suo valore di default, non il churn reale del piano, che con retention 55% è 45% al mese. Due numeri di churn sullo stesso schermo possono confondere: va rinominato o ritarato.
+2. **"Front-Loaded Dropoff" cambia solo la velocità.** La curva a retention costante non ha un parametro di forma, quindi la parte "i sopravvissuti restano di più" di quell'opzione non ha effetto.
+3. **Retention 100%.** Viene trattata come 99%, altrimenti il valore a vita non verrebbe mai incassato. È una protezione, non una formula.
+4. **LTV osservato a M1/M3/M6.** La calibrazione esistente è rimasta com'è: se i valori inseriti sono più alti della curva, il valore a 12 mesi calibrato può superare il valore a vita dichiarato. Il limite "12 mesi ≤ vita" è garantito senza valori osservati.
+5. **Alzare la retention abbassa il primo mese.** Con un valore a vita fisso è corretto (lo stesso totale incassato più lentamente), ma può sorprendere chi la legge come "più retention, più ricavi".
+6. **Altri settori.** E-commerce, SaaS e lead gen conservano curva, payback e formule di prima.
+7. **Etichetta "Projected Player Value" nella tab Markets.** Ora indica 30.939 €, l'NGR del primo mese: resta ambigua (punto 15).
+
+Non verificato:
+- contenuto di PDF ed Excel dopo il cambio (il CSV e le schermate sì);
+- testo generato dall'AI, che riceve le nuove cifre dal motore;
+- piani e share link reali in produzione e nel cloud di Vercel;
+- motore beta, mobile, login e pagamenti reali, come in sezione 8.
