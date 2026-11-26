@@ -1,4 +1,5 @@
 import type { ChannelWithMetrics } from '@/hooks/use-media-plan-store';
+import { hasMediaDeliveryMetrics } from '@/types/channel';
 
 export type ChannelGroup = 'organic' | 'paid' | 'affiliate' | 'influencer';
 
@@ -198,11 +199,14 @@ export function getMetricIntegrityIssues(channels: ChannelWithMetrics[]): Metric
   const issues: MetricIntegrityIssue[] = [];
 
   channels.forEach((channel) => {
+    // The impression > click > conversion chain only exists for media bought per impression or per
+    // click. Outcome deals (CPA, rev-share, hybrid) and fixed fees have no impressions by design,
+    // so an empty step there is not a data problem.
+    if (!hasMediaDeliveryMetrics(channel.buyingModel)) return;
+
     const baselineCtr = channel.typeConfig.baselineMetrics.ctr ?? 0;
 
-    const isFixedFee = channel.buyingModel === 'FLAT_FEE' || channel.buyingModel === 'RETAINER';
-    // Fixed-fee channels are bought as traffic, not impressions, so no impression volume is normal.
-    if (baselineCtr > 0 && channel.metrics.impressions <= 0 && !isFixedFee) {
+    if (baselineCtr > 0 && channel.metrics.impressions <= 0) {
       issues.push({
         channelId: channel.id,
         channelName: channel.name,

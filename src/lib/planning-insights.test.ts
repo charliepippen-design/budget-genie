@@ -355,4 +355,13 @@ describe('getMetricIntegrityIssues', () => {
     const issues = getMetricIntegrityIssues([channel]);
     expect(issues).toHaveLength(0);
   });
+
+  it('does not flag deals that have no impressions by design', () => {
+    // Hybrid / rev-share report conversions only; fixed fees report traffic (clicks) only.
+    const outcome = { ...makeChannel({ conversions: 42, clicks: 0, impressions: 0 }), buyingModel: 'HYBRID' as const };
+    const revShare = { ...makeChannel({ conversions: 42, clicks: 0, impressions: 0 }), buyingModel: 'REV_SHARE' as const };
+    const retainer = { ...makeChannel({ conversions: 29, clicks: 2500, impressions: 0 }), buyingModel: 'RETAINER' as const };
+    const flatFee = { ...makeChannel({ conversions: 15, clicks: 800, impressions: 0 }), buyingModel: 'FLAT_FEE' as const };
+    expect(getMetricIntegrityIssues([outcome, revShare, retainer, flatFee])).toHaveLength(0);
+  });
 });
