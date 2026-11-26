@@ -4,6 +4,7 @@
 import { computePlanSnapshot, getSpendSharePct, isFixedCostChannel } from '@/lib/media-plan/plan-snapshot';
 import type { BlendedMetrics, ChannelWithMetrics, GlobalMultipliers } from '@/lib/media-plan/types';
 import { calculateIgamingRevenueMonth, cohortRevenueInputs } from '@/lib/igaming-revenue-model';
+import { cohortPaybackMonth } from '@/lib/cohort-value';
 import { computePlanEconomics } from '@/lib/plan-economics';
 import { roasPairFromEconomics } from '@/lib/roas-pair';
 import { buildLtvCurve, buildPlanScenarios, DEFAULT_CHURN_RATE } from '@/lib/ltv-model';
@@ -26,7 +27,18 @@ const REPORT_RETURN_TREND_CHURN = 0.042;
 /** Rounds to `digits` decimals the way shares are shown in the AI planner (0 when not finite). */
 const roundTo = (n: number, digits: number) => (isFinite(n) ? Number(n.toFixed(digits)) : 0);
 
-function paybackMonths(channel: ChannelWithMetrics, a: GlobalMultipliers): number | null {
+function paybackMonths(
+  channel: ChannelWithMetrics,
+  a: GlobalMultipliers,
+  industry: EngineInput['industry']
+): number | null {
+  if (industry === 'igaming') {
+    // Cohort payback, the same definition as the plan's: first month in which the cumulative NGR
+    // of one of this channel's FTDs covers what that FTD cost.
+    const { conversions, revenue, cpa } = channel.metrics;
+    return cohortPaybackMonth(conversions > 0 ? revenue / conversions : 0, a.retentionRate, cpa);
+  }
+  // Other industries: unchanged heuristic (not part of the lifetime-NGR decision).
   const netValuePerCustomer = a.playerValue * a.turnoverRate * a.margin * (1 - a.bonusRate);
   if (!channel.metrics.cpa || channel.metrics.cpa <= 0 || netValuePerCustomer <= 0 || a.retentionRate <= 0) {
     return null;
@@ -38,12 +50,13 @@ function channelInsight(
   channel: ChannelWithMetrics,
   blended: BlendedMetrics,
   assumptions: GlobalMultipliers,
-  budget: number
+  budget: number,
+  industry: EngineInput['industry']
 ): EngineChannelInsight {
   const ceiling = channel.typeConfig.baselineMetrics.saturationCeiling ?? 0;
   return {
     spendSharePct: getSpendSharePct(channel, blended),
-    paybackMonths: paybackMonths(channel, assumptions),
+    paybackMonths: paybackMonths(channel, assumptions, industry),
     nearSaturation: channel.isActive && ceiling > 0 && channel.metrics.spend > ceiling * 0.9,
     saturationPct: ceiling > 0 ? Math.min(100, Math.round((channel.metrics.spend / ceiling) * 100)) : null,
     budgetSharePct: (channel.metrics.spend / (budget || 1)) * 100,
@@ -74,6 +87,15 @@ function compute(input: EngineInput): EngineResult {
     blendedRoas: blended.blendedRoas,
     churnRate: DEFAULT_CHURN_RATE,
     observedLtv: input.observedValue,
+    // iGaming: player value is lifetime NGR per FTD, earned along the retention curve.
+    ...(input.industry === 'igaming'
+      ? {
+          cohort: {
+            valuePerFtd: blended.totalConversions > 0 ? blended.projectedRevenue / blended.totalConversions : 0,
+            retentionRate: input.assumptions.retentionRate,
+          },
+        }
+      : {}),
   };
   const curve = buildLtvCurve(aggregate, valueModel);
   const month12 = curve.points[11];
@@ -81,7 +103,7 @@ function compute(input: EngineInput): EngineResult {
   const channels = snapshot.channels;
   const channelInsights: Record<string, EngineChannelInsight> = {};
   channels.forEach((c) => {
-    channelInsights[c.id] = channelInsight(c, blended, input.assumptions, input.budget);
+    channelInsights[c.id] = channelInsight(c, blended, input.assumptions, input.budget, input.industry);
   });
   const belowBreakEven = channels.filter((c) => c.isActive && c.metrics.roas < 1 && c.metrics.spend > 0);
   const fixedTierSpend = input.channels

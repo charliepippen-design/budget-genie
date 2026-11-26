@@ -1,3 +1,4 @@
+import { cohortPaybackMonth, monthlyValueShare, valuePerFtdByMonth } from '@/lib/cohort-value';
 import { buildScenarioEnvelope, type ScenarioEnvelopePoint, type StressAssumptions } from '@/lib/planning-insights';
 
 // Single customer-value model shared by the dashboard LTV lab, /report and /output,
@@ -118,12 +119,44 @@ export function applyObservedCalibration(
   };
 }
 
+/** A cohort whose value is a known lifetime total per FTD, earned along the retention curve. */
+export interface CohortCurveInput {
+  /** Lifetime NGR of one FTD. */
+  valuePerFtd: number;
+  /** Monthly retention rate (0-1), see cohort-value.ts. */
+  retentionRate: number;
+}
+
 export interface LtvCurveInput {
   playerValue: number;
   blendedRoas: number;
   churnRate: number;
   roasLiftPct?: number;
   decayCurve?: DecayCurveArchitecture;
+  /**
+   * When set (iGaming), the curve is the cohort's lifetime value spread over the months by
+   * cohort-value.ts, and the fields above do not shape it. Other industries leave it unset and
+   * keep the heuristic curve below.
+   */
+  cohort?: CohortCurveInput;
+}
+
+/** First 12 months of the cohort-value curve: cumulative value per FTD never exceeds the lifetime value. */
+export function retentionLtvCurve(cohort: CohortCurveInput): { cumulative: number[]; monthly: number[]; expansion: number } {
+  const value = Math.max(0, Number.isFinite(cohort.valuePerFtd) ? cohort.valuePerFtd : 0);
+  const cumulative: number[] = [];
+  const monthly: number[] = [];
+  for (let month = 1; month <= 12; month += 1) {
+    cumulative.push(valuePerFtdByMonth(value, cohort.retentionRate, month));
+    monthly.push(value * monthlyValueShare(cohort.retentionRate, month));
+  }
+  // A retained customer is worth the same each month: no expansion term.
+  return { cumulative, monthly, expansion: 0 };
+}
+
+/** The uncalibrated curve for an input: the cohort-value curve when a cohort is given, else the heuristic. */
+function baselineFor(input: LtvCurveInput) {
+  return input.cohort ? retentionLtvCurve(input.cohort) : baselineLtvCurve(input);
 }
 
 function monthlyExpansionRate({ blendedRoas, roasLiftPct = 0, decayCurve = 'standard-linear' }: LtvCurveInput) {
@@ -173,7 +206,7 @@ export function buildLtvCurve(
 ): { points: LtvCurvePoint[]; paybackMonth: number | null; monthlyExpansion: number } {
   const safeCpa = (plan.blendedCpa ?? 0) * (1 + (input.cpaShockPct ?? 0) / 100);
   const safeConversions = Math.max(0, plan.totalConversions);
-  const baseline = baselineLtvCurve(input);
+  const baseline = baselineFor(input);
   const calibrated = applyObservedCalibration(baseline.cumulative, input.observedLtv);
 
   const points = Array.from({ length: 12 }, (_, idx) => {
@@ -193,9 +226,20 @@ export function buildLtvCurve(
     };
   });
 
+  const withinYear = points.find((point) => point.ltvToCac !== null && point.ltvToCac >= 1)?.month ?? null;
+  let paybackMonth = withinYear;
+  if (input.cohort) {
+    // Cohort payback (the one definition): first month in which cumulative NGR per FTD covers the
+    // cost per FTD. The 12 points above carry the observed-value calibration; past them the
+    // retention curve continues towards the (calibrated) lifetime value.
+    const lifetime = input.cohort.valuePerFtd * (calibrated.isCalibrated ? calibrated.multiplier : 1);
+    const beyond = cohortPaybackMonth(lifetime, input.cohort.retentionRate, safeCpa);
+    paybackMonth = calibrated.isCalibrated ? (withinYear ?? (beyond === null ? null : Math.max(13, beyond))) : beyond;
+  }
+
   return {
     points,
-    paybackMonth: points.find((point) => point.ltvToCac !== null && point.ltvToCac >= 1)?.month ?? null,
+    paybackMonth,
     monthlyExpansion: baseline.expansion,
   };
 }
@@ -205,7 +249,7 @@ export function buildPlanScenarios(
   plan: PlanAggregate,
   input: LtvCurveInput & { observedLtv: ObservedLtvPoints; assumptions?: StressAssumptions }
 ): ScenarioEnvelopePoint[] {
-  const calibration = applyObservedCalibration(baselineLtvCurve(input).cumulative, input.observedLtv);
+  const calibration = applyObservedCalibration(baselineFor(input).cumulative, input.observedLtv);
   return buildScenarioEnvelope({
     baseLtvPerUser: (plan.blendedCpa ?? 0) * Math.max(0, plan.blendedRoas) * calibration.multiplier,
     conversions: plan.totalConversions,

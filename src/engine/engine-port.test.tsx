@@ -1,3 +1,4 @@
+import { cohortPaybackMonth } from '@/lib/cohort-value';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, mount } from '@/test/mount';
@@ -58,7 +59,15 @@ describe('placeholder engine behind the port', () => {
     const blendedCpa = conversions > 0 ? totalSpend / conversions : null;
     const blendedRoas = totalSpend > 0 ? projectedRevenue / totalSpend : 0;
     const plan = { totalSpend, totalConversions: conversions, blendedCpa, blendedRoas };
-    const model = { playerValue: state.globalMultipliers.playerValue, blendedRoas, churnRate: DEFAULT_CHURN_RATE, observedLtv: state.observedLtv };
+    // iGaming: player value is lifetime NGR per FTD, so the curve is the cohort's value spread by the
+    // retention curve (cohort-value.ts) instead of the old 15%-a-month heuristic.
+    const model = {
+      playerValue: state.globalMultipliers.playerValue,
+      blendedRoas,
+      churnRate: DEFAULT_CHURN_RATE,
+      observedLtv: state.observedLtv,
+      cohort: { valuePerFtd: projectedRevenue / conversions, retentionRate: state.globalMultipliers.retentionRate },
+    };
     const economics = computePlanEconomics({ totalSpend, totalConversions: conversions, projectedRevenue }, state.onboardingVertical, state.globalMultipliers);
     const curve = buildLtvCurve(plan, model);
 
@@ -68,6 +77,14 @@ describe('placeholder engine behind the port', () => {
     expect(port.roas.lifetime).toBeCloseTo(roasPairFromEconomics(economics, blendedRoas).lifetime, 9);
     expect(port.customerValue.paybackMonth).toBe(curve.paybackMonth);
     expect(port.customerValue.valuePerCustomer12m).toBeCloseTo(curve.points[11].cumulativeLtvPerUser, 6);
+    // The three contradictions of the audit, as invariants: 12-month value within the lifetime
+    // value, month-1 value a slice of it, payback from the same curve.
+    const lifetimePerFtd = projectedRevenue / conversions;
+    expect(port.customerValue.valuePerCustomer12m).toBeLessThanOrEqual(lifetimePerFtd);
+    expect(port.economics.monthlyValue).toBeCloseTo(conversions * curve.points[0].cumulativeLtvPerUser, 6);
+    expect(port.customerValue.paybackMonth).toBe(
+      cohortPaybackMonth(lifetimePerFtd, state.globalMultipliers.retentionRate, blendedCpa)
+    );
     const scenarios = buildPlanScenarios(plan, model);
     port.scenarios.forEach((sc, i) => expect(sc.projectedCohortValue).toBeCloseTo(scenarios[i].projectedCohortValue, 4));
   });

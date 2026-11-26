@@ -1,3 +1,4 @@
+import { paybackBadgeText } from '@/lib/payback-label';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useParams } from 'react-router-dom';
@@ -387,7 +388,7 @@ function PlanDocument({ plan, result }: { plan: SharedPlanData; result: EngineRe
               payback === null ? 'bg-rose-500/15 text-rose-400' : 'bg-emerald-500/15 text-emerald-400'
             )}
           >
-            {payback === null ? 'No payback within 12 months' : `Pays back in month ${payback}`}
+            {paybackBadgeText(payback, vc.vertical)}
           </span>
         </div>
         <p className="mt-1 text-xs leading-5 text-slate-400">

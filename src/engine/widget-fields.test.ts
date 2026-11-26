@@ -1,3 +1,4 @@
+import { cohortPaybackMonth } from '@/lib/cohort-value';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useMediaPlanStore } from '@/hooks/use-media-plan-store';
 import { computePlanSnapshot, getSpendSharePct } from '@/lib/media-plan/plan-snapshot';
@@ -44,6 +45,12 @@ const oldPayback = (channel: ChannelWithMetrics, g: EngineSource['globalMultipli
   if (!channel.metrics.cpa || channel.metrics.cpa <= 0 || ngrPerPlayer <= 0 || g.retentionRate <= 0) return null;
   return channel.metrics.cpa / (ngrPerPlayer * g.retentionRate);
 };
+// iGaming since the lifetime-NGR decision: one payback definition, per cohort. The first month in
+// which the cumulative NGR of one of the channel's FTDs covers that FTD's cost.
+const cohortPayback = (channel: ChannelWithMetrics, g: EngineSource['globalMultipliers']) => {
+  const { conversions, revenue, cpa } = channel.metrics;
+  return cohortPaybackMonth(conversions > 0 ? revenue / conversions : 0, g.retentionRate, cpa);
+};
 const oldNearSaturation = (c: ChannelWithMetrics) => {
   const ceiling = c.typeConfig.baselineMetrics.saturationCeiling ?? 0;
   return c.isActive && ceiling > 0 && c.metrics.spend > ceiling * 0.9;
@@ -66,7 +73,9 @@ describe.each<[Industry, number]>([
       const { channels, blended } = computePlanSnapshot(state);
       channels.forEach((c) => {
         const insight = result.channelInsights[c.id];
-        expect(insight.paybackMonths).toBe(oldPayback(c, state.globalMultipliers));
+        expect(insight.paybackMonths).toBe(
+          industry === 'igaming' ? cohortPayback(c, state.globalMultipliers) : oldPayback(c, state.globalMultipliers)
+        );
         expect(insight.spendSharePct).toBe(getSpendSharePct(c, blended));
       });
       expect(result.totals.spendShareTotalPct).toBe(channels.reduce((s, c) => s + getSpendSharePct(c, blended), 0));

@@ -1,3 +1,4 @@
+import { paybackPeriodText } from '@/lib/payback-label';
 import { usePlanEconomics } from '@/hooks/use-plan-economics';
 import { SectionErrorBoundary } from '@/components/common/SectionErrorBoundary';
 import { useEffect, useMemo, useState } from 'react';
@@ -288,7 +289,7 @@ const OutputContent = () => {
                 <div>
                   <p className="text-xs text-muted-foreground">{vc.report.paybackLabel}</p>
                   <p className={`text-2xl font-bold mt-1 ${paybackColor}`}>
-                    {paybackMonths ? `${paybackMonths} months` : '12+ months'}
+                    {paybackPeriodText(paybackMonths, vc.vertical)}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     based on {$(paybackLtvPerUser)} 12-month{' '}

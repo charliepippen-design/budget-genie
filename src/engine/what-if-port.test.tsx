@@ -7,8 +7,11 @@ import {
   applyObservedCalibration,
   baselineLtvCurve,
   buildLtvCurve,
+  retentionLtvCurve,
   clamp,
 } from '@/lib/ltv-model';
+import { stressRetention } from '@/lib/cohort-value';
+import { LAB_DECAY_CURVES, LAB_REFERENCE_CHURN } from '@/engine/v1/priors';
 import { computePlanSnapshot } from '@/lib/media-plan/plan-snapshot';
 import { buildScenarioEnvelope } from '@/lib/planning-insights';
 import { generatePlan } from '@/lib/plan-generator';
@@ -63,7 +66,14 @@ const NO_SANDBOX: WhatIfSandboxSource = {
   groupAdjustments: { organic: 0, paid: 0, affiliate: 0, influencer: 0 },
 };
 
-/** The panel's chain of useMemo blocks, copied from LtvForecastPanel before the move. */
+/**
+ * The panel's chain of useMemo blocks, copied from LtvForecastPanel before the move.
+ *
+ * Since the lifetime-NGR decision (2026-11-26) the iGaming value curve is no longer the heuristic
+ * `baselineLtvCurve` (15% of player value a month): it is the cohort's lifetime value spread by
+ * the retention curve of cohort-value.ts, stressed by the lab's churn and decay controls. The
+ * reference below builds that curve itself from cohort-value. Other industries are unchanged.
+ */
 function oldPanelMaths(plan: EngineSource, controls: WhatIfControls, sandbox: WhatIfSandboxSource) {
   const { churnRatePct, cpaShockPct, roasLiftPct, decayCurve } = controls;
   const { sandboxEnabled, selectedChannelIds, channelAdjustments, groupAdjustments } = sandbox;
@@ -86,16 +96,39 @@ function oldPanelMaths(plan: EngineSource, controls: WhatIfControls, sandbox: Wh
     roasMultiplier: 1 + roasLiftPct / 100,
   };
 
-  const computeBaselineCumulative = (blendedRoas: number) =>
-    baselineLtvCurve({ playerValue, blendedRoas, churnRate: assumptions.churnRate, roasLiftPct, decayCurve }).cumulative;
-  const baselineCal = applyObservedCalibration(
-    computeBaselineCumulative(Math.max(0, baselineMetrics.blendedRoas)),
-    observedLtv
-  );
-  const activeCal = applyObservedCalibration(
-    computeBaselineCumulative(Math.max(0, activeMetrics.blendedRoas)),
-    observedLtv
-  );
+  const decay = LAB_DECAY_CURVES[decayCurve] ?? LAB_DECAY_CURVES['standard-linear'];
+  const stressed =
+    plan.onboardingVertical === 'igaming'
+      ? stressRetention(
+          plan.globalMultipliers.retentionRate,
+          (assumptions.churnRate / LAB_REFERENCE_CHURN) * decay.churnSpeed
+        )
+      : null;
+  const cohortFor = (metrics: { blendedCpa: number | null; blendedRoas: number }) =>
+    stressed
+      ? {
+          valuePerFtd:
+            (metrics.blendedCpa ?? 0) *
+            Math.max(0, metrics.blendedRoas) *
+            assumptions.roasMultiplier *
+            stressed.lifetimeMultiplier,
+          retentionRate: stressed.retentionRate,
+        }
+      : undefined;
+  const computeBaselineCumulative = (metrics: { blendedCpa: number | null; blendedRoas: number }) => {
+    const cohort = cohortFor(metrics);
+    return cohort
+      ? retentionLtvCurve(cohort).cumulative
+      : baselineLtvCurve({
+          playerValue,
+          blendedRoas: Math.max(0, metrics.blendedRoas),
+          churnRate: assumptions.churnRate,
+          roasLiftPct,
+          decayCurve,
+        }).cumulative;
+  };
+  const baselineCal = applyObservedCalibration(computeBaselineCumulative(baselineMetrics), observedLtv);
+  const activeCal = applyObservedCalibration(computeBaselineCumulative(activeMetrics), observedLtv);
 
   const baselineScenarioData = buildScenarioEnvelope({
     baseLtvPerUser:
@@ -130,6 +163,7 @@ function oldPanelMaths(plan: EngineSource, controls: WhatIfControls, sandbox: Wh
     decayCurve,
     cpaShockPct,
     observedLtv,
+    cohort: cohortFor(activeMetrics),
   });
 
   return {
@@ -251,6 +285,26 @@ describe.each<[Industry, number]>([
       expect(port.scenarios.active).toEqual(old.scenarioData);
       expect(port.scenarios.baselineRoi).toEqual(old.baselineScenarioRoiData);
       expect(port.scenarios.adjustedRoi).toEqual(old.adjustedScenarioRoiData);
+    });
+
+    it('iGaming: the curve is a slice of the lifetime value and never exceeds it', () => {
+      if (industry !== 'igaming') return;
+      const { plan, sandboxSource } = setup();
+      const port = computeWhatIfResult(plan, controls, sandboxSource);
+      const lifetimePerFtd = (port.active.blendedCpa ?? 0) * port.active.blendedRoas * port.assumptions.roasMultiplier;
+      const points = port.customerValue.curve;
+      points.forEach((point, index) => {
+        if (index > 0) expect(point.cumulativeLtvPerUser).toBeGreaterThanOrEqual(points[index - 1].cumulativeLtvPerUser);
+      });
+      // Without observed values the 12-month figure is capped by the (stressed) lifetime value:
+      // slower churn than the plan's can raise the lifetime, never the first month.
+      if (!observed) {
+        const speed = (port.assumptions.churnRate / LAB_REFERENCE_CHURN) * (LAB_DECAY_CURVES[controls.decayCurve]?.churnSpeed ?? 1);
+        const stressed = stressRetention(plan.globalMultipliers.retentionRate, speed);
+        expect(points[11].cumulativeLtvPerUser).toBeLessThanOrEqual(lifetimePerFtd * stressed.lifetimeMultiplier + 1e-9);
+        expect(points[0].cumulativeLtvPerUser).toBeCloseTo(lifetimePerFtd * (1 - Math.min(0.99, plan.globalMultipliers.retentionRate)), 6);
+        expect(port.customerValue.monthlyExpansion).toBe(0);
+      }
     });
 
     it('the sentences and the export snapshot built from the result are unchanged', () => {

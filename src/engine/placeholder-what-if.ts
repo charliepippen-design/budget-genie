@@ -1,7 +1,15 @@
 // Placeholder what-if: the customer-value lab's heuristics (src/lib/what-if, ltv-model) behind
 // the engine port. Formulas are kept as they were; the real engine replaces them through setEngine().
 
-import { applyObservedCalibration, baselineLtvCurve, buildLtvCurve, clamp } from '@/lib/ltv-model';
+import { stressRetention } from '@/lib/cohort-value';
+import {
+  applyObservedCalibration,
+  baselineLtvCurve,
+  buildLtvCurve,
+  clamp,
+  retentionLtvCurve,
+  type CohortCurveInput,
+} from '@/lib/ltv-model';
 import { computePlanSnapshot } from '@/lib/media-plan/plan-snapshot';
 import { buildScenarioEnvelope } from '@/lib/planning-insights';
 import { buildExportNumbers } from '@/lib/what-if/export-snapshot';
@@ -16,6 +24,7 @@ import {
 import { baseScenarioRoiDelta, scenarioRoiData } from '@/lib/what-if/scenario-math';
 import type { AggregateMetrics, ScenarioPoint } from '@/lib/what-if/types';
 import type { EngineInput } from './contract';
+import { LAB_DECAY_CURVES, LAB_REFERENCE_CHURN } from './v1/priors';
 import type { WhatIfInput, WhatIfResult } from './what-if';
 
 export function computePlaceholderWhatIf(
@@ -54,19 +63,43 @@ export function computePlaceholderWhatIf(
     roasMultiplier: 1 + roasLiftPct / 100,
   };
 
-  const calibrate = (blendedRoas: number) =>
-    applyObservedCalibration(
-      baselineLtvCurve({
-        playerValue,
-        blendedRoas: Math.max(0, blendedRoas),
-        churnRate: assumptions.churnRate,
-        roasLiftPct,
-        decayCurve,
-      }).cumulative,
+  // iGaming: the lab stresses the cohort-value curve. Churn is read relative to the lab's default
+  // (as the response-curve engine reads it): at the default the curve is the plan's own retention,
+  // at twice the default players churn twice as fast. The return lift scales the lifetime value.
+  const decay = LAB_DECAY_CURVES[decayCurve] ?? LAB_DECAY_CURVES['standard-linear'];
+  const stressed =
+    input.industry === 'igaming'
+      ? stressRetention(input.assumptions.retentionRate, (assumptions.churnRate / LAB_REFERENCE_CHURN) * decay.churnSpeed)
+      : null;
+  const cohortFor = (metrics: AggregateMetrics): CohortCurveInput | undefined =>
+    stressed
+      ? {
+          valuePerFtd:
+            (metrics.blendedCpa ?? 0) *
+            Math.max(0, metrics.blendedRoas) *
+            assumptions.roasMultiplier *
+            stressed.lifetimeMultiplier,
+          retentionRate: stressed.retentionRate,
+        }
+      : undefined;
+
+  const calibrate = (metrics: AggregateMetrics) => {
+    const cohort = cohortFor(metrics);
+    return applyObservedCalibration(
+      cohort
+        ? retentionLtvCurve(cohort).cumulative
+        : baselineLtvCurve({
+            playerValue,
+            blendedRoas: Math.max(0, metrics.blendedRoas),
+            churnRate: assumptions.churnRate,
+            roasLiftPct,
+            decayCurve,
+          }).cumulative,
       observedLtv
     );
-  const baselineCalibration = calibrate(baseline.blendedRoas);
-  const activeCalibration = calibrate(active.blendedRoas);
+  };
+  const baselineCalibration = calibrate(baseline);
+  const activeCalibration = calibrate(active);
 
   const scenariosFor = (metrics: AggregateMetrics, calibrationMultiplier: number) =>
     buildScenarioEnvelope({
@@ -91,6 +124,7 @@ export function computePlaceholderWhatIf(
     decayCurve,
     cpaShockPct,
     observedLtv,
+    cohort: cohortFor(active),
   });
 
   return {

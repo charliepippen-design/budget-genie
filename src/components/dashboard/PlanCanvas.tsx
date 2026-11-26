@@ -1,3 +1,4 @@
+import { paybackBadgeText } from '@/lib/payback-label';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Lock, LockOpen, SlidersHorizontal, TrendingUp } from 'lucide-react';
 import {
@@ -115,7 +116,7 @@ export function PlanCanvas({ onOpenChannels }: { onOpenChannels: () => void }) {
   const paybackLabel = ranges
     ? paybackRangeLabel(ranges.paybackMonth)
     : {
-        text: payback === null ? 'No payback within 12 months' : `Pays back in month ${payback}`,
+        text: paybackBadgeText(payback, vc.vertical),
         tone: payback === null ? ('bad' as const) : ('good' as const),
         caution: null,
       };
