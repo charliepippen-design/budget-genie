@@ -3,6 +3,7 @@ import React from 'react';
 import { useMediaPlanStore, useChannelsWithMetrics } from '@/hooks/use-media-plan-store';
 import type { ChannelWithMetrics } from '@/hooks/use-media-plan-store';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog, type ConfirmRequest } from '@/components/common/ConfirmDialog';
 import { Tooltip as ReactTooltip } from 'react-tooltip';
 import {
   Zap,
@@ -58,6 +59,7 @@ export const ScenarioSidebar: React.FC<ScenarioSidebarProps> = ({
     presets,
   } = useMediaPlanStore();
   const [presetName, setPresetName] = React.useState('');
+  const [confirmRequest, setConfirmRequest] = React.useState<ConfirmRequest | null>(null);
   const channelsWithMetrics = useChannelsWithMetrics();
 
   const handlePresetClick = (
@@ -403,13 +405,23 @@ export const ScenarioSidebar: React.FC<ScenarioSidebarProps> = ({
           <Button
             variant="destructive"
             className="w-full justify-start text-left bg-red-950/20 border-red-900/50 text-red-400 hover:bg-red-900/40 hover:text-red-300"
-            onClick={onReset}
+            onClick={() =>
+              // Same question the Assumptions drawer and the Setup menu ask before wiping the plan.
+              setConfirmRequest({
+                title: 'Reset the entire plan?',
+                description: 'This clears budget and channel settings. Ctrl+Z can undo it.',
+                confirmLabel: 'Reset plan',
+                onConfirm: onReset,
+              })
+            }
           >
             <RotateCcw className="w-4 h-4 mr-2" />
             Reset All
           </Button>
         </div>
       </div>
+
+      <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
 
       <ReactTooltip
         id="strategy-tooltip"
