@@ -16,6 +16,8 @@ import { ClerkProvider } from '@clerk/clerk-react';
 import { RouteLoadingSkeleton } from '@/components/common/AppSkeletons';
 import { useTheme } from '@/hooks/use-theme';
 import { ProtectedRoute } from '@/components/common/ProtectedRoute';
+import { isAccessGated } from '@/lib/access-gate';
+import AccessGate from './pages/AccessGate';
 
 import { useStoreSync } from './hooks/use-store-sync';
 import { useHistoryRecorder } from '@/hooks/use-history';
@@ -161,6 +163,9 @@ const AppShell = () => {
 };
 
 const App = () => {
+  // Closed to the public: every URL shows the splash, and nothing of the tool is mounted.
+  if (isAccessGated()) return <AccessGate />;
+
   return (
     <ThemeProvider>
       <AppShell />
