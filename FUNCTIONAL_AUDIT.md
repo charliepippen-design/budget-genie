@@ -550,7 +550,7 @@ Lo script (`hand_calc.py`) è stato aggiornato in un solo punto: per i canali CP
 3. **Il cursore Churn del What-if** sposta ancora Bear, Base e Bull quando si allontana dal 4,2%; rispetto a prima il risultato è più alto di mezzo punto a ogni posizione del cursore.
 4. **Motore beta** (`src/engine/v1`): non toccato, non raggiungibile dall'interfaccia (vedi 12.9). Applica ancora l'indice di mercato al CPA e il proprio avviso di saturazione; sui piani generati dopo 12.8 applicherebbe quindi l'indice due volte al canale CPA.
 5. **Hybrid**: la parte fissa del prezzo è ancora moltiplicata per l'indice di mercato, per decisione.
-6. Restano aperti i punti 6-14 della sezione 9 e i punti di 11.11. Del punto 15 è chiuso solo il fattore 0,995.
+6. Restano aperti i punti 7-14 della sezione 9 e i punti di 11.11. Il punto 6 (Timeline e canali Hybrid/RevShare) è chiuso, vedi 12.10. Del punto 15 è chiuso solo il fattore 0,995.
 
 ### 12.8 Il generatore scrive nel canale CPA il prezzo adattato al mercato
 
@@ -579,3 +579,48 @@ Non è raggiungibile da un utente tramite l'interfaccia, quindi non è stato toc
 - **Flag interno.** All'avvio l'app legge `localStorage['mediaplan-engine']` (`src/App.tsx:29`, `src/engine/registry.ts`). Con il valore `response-curve` usa il motore beta; senza la chiave usa quello di default. La lettura avviene anche nella build di produzione, ma la chiave si può impostare solo a mano dalla console del browser.
 - **Interruttore "Planning engine" in `/settings`.** Esiste solo sul dev server: `src/pages/Settings.tsx:544` e `src/components/settings/EngineSwitch.tsx:14` lo mostrano solo con `import.meta.env.DEV`. Nella build di produzione il testo "Planning engine" non è presente nei file generati.
 - Share link e piani salvati non contengono la scelta del motore.
+
+### 12.10 Timeline: il mese 1 coincide con l'Overview
+
+Data: 28 novembre 2026. Segnalazione: sul piano di test (50.000 € al mese, Tier 1 al 100%, retention 0,55) la Timeline mostrava 249 conversioni contro 299 dell'Overview, revenue 70,7K contro 69.700 e NGR di novembre 31,8K contro 31.365.
+
+**Esito della diagnosi: difetto, non avvio graduale.** Nel codice della Timeline non c'è ramp-up, stagionalità o ritardo di conversione applicati al primo mese: con il pattern di default ogni mese riceve lo stesso budget e la quota del primo mese viene dalla stessa fonte dell'Overview (`src/lib/cohort-value.ts`, attraverso `calculateIgamingRevenueSeries`). Le differenze nascevano dai dati in ingresso a quella formula.
+
+| Grandezza | Overview | Timeline prima | Differenza |
+|---|---|---|---|
+| Conversioni | Somma degli FTD dei canali calcolati dal motore (`src/types/channel.ts`, per Hybrid riga 228) | `clic × CR` per canale (`src/lib/multi-month/calc.ts:215`), con i clic ricavati da una copia del canale | RevShare e Hybrid non hanno clic: la copia dava 0 impression (`calc.ts:137`) e quindi 0 conversioni. Nel piano di test mancavano i 41 FTD del canale Hybrid: 258 invece di 299 |
+| Revenue (valore a vita della coorte) | `FTD × valore per FTD` del canale (`src/types/channel.ts:269`) | `spesa × ROAS` del canale (`calc.ts:216`), con il ROAS letto dalla copia (`calc.ts:134`) | A copia aggiornata le due cifre coincidono. La copia però veniva salvata nei mesi e rifatta solo quando cambiavano budget o canali del piano, e mai dopo una modifica manuale a un mese (`MonthConfigPanel.tsx:50-56`). Una modifica in Markets o Assumptions lasciava nella Timeline il ROAS di prima |
+| NGR del mese | `FTD × valore per FTD × quota del mese 1` (`src/lib/igaming-revenue-model.ts:191`) | Stessa funzione, alimentata con conversioni e revenue della Timeline (`calc.ts:291-296`) | Ereditava le due differenze sopra |
+
+Limite della diagnosi: il piano di test non è salvato nel browser a cui ho accesso, quindi non ho riprodotto le cifre esatte 249 / 70,7K / 31,8K. Su un piano dell'onboarding iGaming appena generato con gli stessi parametri la Timeline dava 258 conversioni e revenue e NGR identici all'Overview; con la copia non aggiornata divergevano anche revenue e NGR. Uno scarto con meno conversioni e più revenue è coerente con le due cause insieme.
+
+**Correzione.**
+
+1. I canali senza clic portano nella Timeline il loro costo per conversione e le conversioni del mese sono `spesa ÷ costo per conversione` (`calc.ts:138-140, 214-215`).
+2. Un mese che segue il piano legge i canali dal piano com'è adesso, non dalla copia salvata (`src/engine/placeholder-timeline.ts:218-232`). I mesi in cui l'utente ha modificato i canali, e quelli importati, tengono i propri.
+
+Piano di test (onboarding iGaming, 50.000 €, Tier 1 al 100%, retention 0,55), primo mese:
+
+| Grandezza | Overview | Timeline prima | Timeline ora |
+|---|---:|---:|---:|
+| Conversioni | 299 | 258 | 299 |
+| Revenue | 72.074 € | 72.074 € | 72.074 € |
+| NGR | 32.433 € | 32.433 € | 32.433 € |
+
+Cambiano di conseguenza, nella Timeline, anche giocatori attivi, registrazioni e costo per conversione, che dipendono dalle conversioni.
+
+**Test nuovi** in `src/hooks/multi-month-sync.test.ts`: sul piano di test il mese 1 coincide all'unità con l'Overview per conversioni, revenue e NGR; coincide ancora dopo modifiche a Markets e Assumptions senza rigenerare i mesi; coincide con un canale RevShare; un mese modificato a mano conserva le proprie cifre. Senza la correzione i quattro test falliscono.
+
+| Controllo | Esito |
+|---|---|
+| Script indipendente | 145 su 145 |
+| Type-check, lint, build | Passano |
+| Unit test | 133 file, 3245 test |
+| E2E su dev server | 23 su 23 |
+
+Cosa resta:
+
+- Il mese coincide con l'Overview quando ha lo stesso budget del piano. Budget, moltiplicatore di spesa e CTR bump della Timeline sono comandi separati da quelli del piano e, se cambiati, spostano il mese.
+- I mesi con canali modificati a mano prima di questa correzione non hanno il costo per conversione di RevShare e Hybrid finché non si usa "Plan changed: resync months" o il "Reset" del mese.
+- Gli scenari salvati della Timeline e lo Scenario Comparison non sono stati toccati: usano ancora i canali salvati con lo scenario.
+- Motore beta (`src/engine/v1/timeline.ts`): non toccato.

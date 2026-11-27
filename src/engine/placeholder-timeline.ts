@@ -215,7 +215,21 @@ export function computePlaceholderTimeline(
       ? normalizeIgamingRevenueInputs(input.assumptions, input.assumptions.playerValue)
       : undefined;
 
-  const plan = computePlan(timeline.months, timeline.settings, revenueModel);
+  const snapshot = computePlanSnapshot({
+    totalBudget: input.budget,
+    channels: input.channels,
+    globalMultipliers: input.assumptions,
+    activeTiers: input.markets.tiers,
+    activeGeos: input.markets.geos,
+    geoOverrides: input.markets.overrides,
+  });
+  const baseChannels = channelsFromPlanSnapshot(snapshot.channels);
+
+  // A month that follows the plan reads the plan's channels as they are now, not the copy stored
+  // when the months were built: a month at the plan budget then shows the Overview's conversions,
+  // value and NGR whatever changed in Markets or Assumptions since. Months the user edited keep theirs.
+  const liveMonths = timeline.months.map((m) => (m.useGlobalChannels === true ? { ...m, channels: baseChannels } : m));
+  const plan = computePlan(liveMonths, timeline.settings, revenueModel);
   const scenarios: Record<string, TimelinePlan> = {};
   timeline.scenarios.forEach((scenario) => {
     scenarios[scenario.id] = computePlan(scenario.months, scenario.settings, revenueModel);
@@ -227,15 +241,6 @@ export function computePlaceholderTimeline(
     totalBudget: timeline.months.reduce((sum, m) => sum + m.budget, 0),
     monthCount: timeline.months.length,
   };
-
-  const snapshot = computePlanSnapshot({
-    totalBudget: input.budget,
-    channels: input.channels,
-    globalMultipliers: input.assumptions,
-    activeTiers: input.markets.tiers,
-    activeGeos: input.markets.geos,
-    geoOverrides: input.markets.overrides,
-  });
 
   return {
     engine,
@@ -249,6 +254,6 @@ export function computePlaceholderTimeline(
       redistribute.monthCount,
       { ...timeline.patternParams, growthRate: timeline.settings.growthRate }
     ),
-    baseChannels: channelsFromPlanSnapshot(snapshot.channels),
+    baseChannels,
   };
 }

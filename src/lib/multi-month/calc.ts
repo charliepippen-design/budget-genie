@@ -135,6 +135,9 @@ export function channelsFromPlanSnapshot(channels: ChannelWithMetrics[]): Channe
       // Fixed-fee channels deliver a set volume regardless of the month's budget.
       impressionMode: hasImpressions ? 'CPM' : 'FIXED',
       fixedImpressions: hasImpressions ? 0 : m.clicks / (ctr / 100),
+      // RevShare and Hybrid deals have conversions but no clicks: without this they would count
+      // as zero conversions while their value is still in the month's revenue.
+      ...(m.clicks <= 0 && m.conversions > 0 && m.spend > 0 ? { costPerConversion: m.spend / m.conversions } : {}),
       locked: c.locked,
       family: c.family,
       buyingModel: c.buyingModel,
@@ -208,7 +211,8 @@ export function calculateMonthMetrics(
     }
 
     const clicks = impressions * (Math.max(0.01, ctr) / 100);
-    const conversions = clicks * (ch.cr / 100);
+    const conversions =
+      ch.costPerConversion && ch.costPerConversion > 0 ? spend / ch.costPerConversion : clicks * (ch.cr / 100);
     const revenue = spend * ch.roas;
 
     totalSpend += spend;

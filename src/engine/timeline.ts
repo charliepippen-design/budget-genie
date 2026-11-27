@@ -40,6 +40,11 @@ export interface TimelineMonthInput {
   cpmOverride: number | null;
   ctrBump: number | null;
   channels: TimelineChannel[];
+  /**
+   * True while the month follows the main plan: its channels are then read from the live plan.
+   * False once the user edited the month's channels (or imported them): the month keeps its own.
+   */
+  useGlobalChannels?: boolean;
 }
 
 /** A saved alternative timeline. */

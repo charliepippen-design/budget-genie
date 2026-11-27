@@ -35,6 +35,11 @@ export interface ChannelMonthConfig {
   roas: number;
   impressionMode: 'CPM' | 'FIXED';
   fixedImpressions: number;
+  /**
+   * Spend per conversion, for channels bought per outcome that have no clicks to count
+   * (RevShare, Hybrid). When set, the month's conversions are spend / this figure.
+   */
+  costPerConversion?: number;
   locked: boolean;
   // Polymorphic channel type fields
   family?: ChannelFamily;
