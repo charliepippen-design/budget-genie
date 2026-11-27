@@ -230,7 +230,7 @@ export function GlobalGeoArbitrageTokenMatrix() {
           />
           <StatChip
             isDark={isDark}
-            label="Blended CPA"
+            label="Market reference CPA"
             value={format(geoProfile.blendedCpa)}
           />
           <StatChip

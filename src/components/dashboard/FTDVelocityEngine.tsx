@@ -127,7 +127,8 @@ export function FTDVelocityEngine() {
       {
         label: vc.terms.conversionPlural,
         value: Math.round(metrics.ftds).toLocaleString('en-US'),
-        subMetric: `${format(metrics.ngrPerFtd)} ${vc.terms.revenuePerConversionLabel}`,
+        // iGaming: the NGR one FTD earns in the first month, not the lifetime figure of Assumptions.
+        subMetric: `${format(metrics.ngrPerFtd)} ${vc.vertical === 'igaming' ? 'NGR/FTD (month 1)' : vc.terms.revenuePerConversionLabel}`,
         delta: deltas.ftds,
         tone: 'emerald' as const,
       },

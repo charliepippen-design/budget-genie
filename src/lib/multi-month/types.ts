@@ -91,6 +91,11 @@ export interface GlobalPlanSettings {
   ctrBump: number;
   cpaTarget: number | null;
   roasTarget: number | null;
+  /**
+   * Operating costs as a share (0-1) of the month's net revenue, deducted in the Timeline P&L.
+   * Optional so timelines saved before the field existed keep the default.
+   */
+  operatingCostRate?: number;
 }
 
 export interface OptimizationConstraints {

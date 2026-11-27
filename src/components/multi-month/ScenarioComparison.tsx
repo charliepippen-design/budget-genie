@@ -36,9 +36,9 @@ interface ComparisonMetric {
 
 const METRIC_LABELS: Record<TimelineComparisonMetric, string> = {
   allocatedBudget: 'Total Budget',
-  revenue: 'Total Revenue',
+  revenue: 'Total cohort lifetime value',
   netProfit: 'Net Profit',
-  roas: 'Avg ROAS',
+  roas: 'Avg Lifetime ROAS',
   cpa: 'Avg CPA',
   breakEvenMonth: 'Break-even Month',
 };

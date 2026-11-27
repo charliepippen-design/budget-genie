@@ -149,7 +149,7 @@ export async function exportToPdf(
     doc.setFontSize(14);
     doc.text('Channel Breakdown', 14, (typedDoc.lastAutoTable?.finalY ?? 45) + 15);
 
-    const channelHeaders = ['Channel', 'Type', 'Model', 'Alloc %', 'Spend', 'FTDs', 'CPA', 'ROAS'];
+    const channelHeaders = ['Channel', 'Type', 'Model', 'Alloc %', 'Spend', 'FTDs', 'CPA', 'Lifetime ROAS'];
 
     const channelRows = channels.map((ch) => {
       // Safely get metrics - use calculated unified metrics if available
@@ -277,8 +277,8 @@ export function buildCsvContent(
     'Clicks',
     'FTDs',
     'CPA',
-    'Revenue',
-    'ROAS',
+    'Cohort lifetime value',
+    'Lifetime ROAS',
   ];
 
   const rows = channels.map((ch) => {
@@ -312,7 +312,7 @@ export function buildCsvContent(
     ...rows.map((row) => row.map((cell) => `"${cell}"`).join(',')),
     '',
     'Scenario Outputs',
-    '"Scenario","Projected LTV/User","Projected Cohort Value","LTV:CAC Ratio"',
+    '"Scenario","Projected LTV/User","Projected Cohort Value","LTV:CAC (lifetime)"',
     ...scenarioOutputs.map((scenario) =>
       [
         scenario.scenario,
@@ -335,7 +335,7 @@ export function buildCsvContent(
           `"Adjusted ROI %","${sandboxSnapshot.adjustedMetrics.roiPct.toFixed(2)}"`,
           '',
           'Sandbox Channel Comparison',
-          '"Channel","Group","Baseline Spend","Adjusted Spend","Baseline CPA","Adjusted CPA","Baseline ROAS","Adjusted ROAS","Churn %"',
+          '"Channel","Group","Baseline Spend","Adjusted Spend","Baseline CPA","Adjusted CPA","Baseline Lifetime ROAS","Adjusted Lifetime ROAS","Churn %"',
           ...sandboxSnapshot.channelComparisons.map((channel) =>
             [
               channel.channelName,
@@ -353,7 +353,7 @@ export function buildCsvContent(
           ),
           '',
           'Sandbox Scenario Comparison',
-          '"Scenario","Baseline Cohort Value","Adjusted Cohort Value","Baseline LTV:CAC","Adjusted LTV:CAC","Baseline ROI %","Adjusted ROI %"',
+          '"Scenario","Baseline Cohort Value","Adjusted Cohort Value","Baseline LTV:CAC (lifetime)","Adjusted LTV:CAC (lifetime)","Baseline ROI %","Adjusted ROI %"',
           ...sandboxSnapshot.scenarioComparisons.map((scenario) =>
             [
               scenario.scenario,
@@ -416,8 +416,8 @@ export async function exportToExcel(
       { header: 'Clicks', key: 'Clicks', width: 10, style: { numFmt: '#,##0' } },
       { header: 'Conversions', key: 'Conversions', width: 13, style: { numFmt: '#,##0' } },
       { header: 'CPA', key: 'CPA', width: 12, style: { numFmt: '#,##0.00' } },
-      { header: 'Revenue', key: 'Revenue', width: 12, style: { numFmt: '#,##0' } },
-      { header: 'ROAS', key: 'ROAS', width: 10, style: { numFmt: '0.00"x"' } },
+      { header: 'Cohort lifetime value', key: 'Revenue', width: 12, style: { numFmt: '#,##0' } },
+      { header: 'Lifetime ROAS', key: 'ROAS', width: 10, style: { numFmt: '0.00"x"' } },
     ];
     alloc.getRow(1).font = { bold: true };
     // Share of what is actually spent (stored allocation weights don't include fixed fees).
@@ -443,7 +443,7 @@ export async function exportToExcel(
       { header: 'Scenario', key: 'Scenario', width: 10 },
       { header: 'LTV / User', key: 'LtvPerUser', width: 14, style: { numFmt: '#,##0.00' } },
       { header: 'Cohort Value', key: 'CohortValue', width: 16, style: { numFmt: '#,##0' } },
-      { header: 'LTV : CAC', key: 'LtvToCac', width: 12, style: { numFmt: '0.00"x"' } },
+      { header: 'LTV:CAC (lifetime)', key: 'LtvToCac', width: 18, style: { numFmt: '0.00"x"' } },
     ];
     scen.getRow(1).font = { bold: true };
     scenarios.forEach((s) => {
@@ -505,7 +505,7 @@ export async function exportToExcel(
         { header: 'Channel', key: 'Channel', width: 28 }, { header: 'Group', key: 'Group', width: 14 },
         { header: 'Baseline Spend', key: 'BaselineSpend', width: 16 }, { header: 'Adjusted Spend', key: 'AdjustedSpend', width: 16 },
         { header: 'Baseline CPA', key: 'BaselineCpa', width: 14 }, { header: 'Adjusted CPA', key: 'AdjustedCpa', width: 14 },
-        { header: 'Baseline ROAS', key: 'BaselineRoas', width: 14 }, { header: 'Adjusted ROAS', key: 'AdjustedRoas', width: 14 },
+        { header: 'Baseline Lifetime ROAS', key: 'BaselineRoas', width: 22 }, { header: 'Adjusted Lifetime ROAS', key: 'AdjustedRoas', width: 22 },
         { header: 'Churn %', key: 'ChurnPct', width: 10 },
       ];
       sbCh.getRow(1).font = { bold: true };
@@ -523,7 +523,7 @@ export async function exportToExcel(
       sbSc.columns = [
         { header: 'Scenario', key: 'Scenario', width: 10 },
         { header: 'Baseline Cohort', key: 'BaselineCohort', width: 16 }, { header: 'Adjusted Cohort', key: 'AdjustedCohort', width: 16 },
-        { header: 'Baseline LTV:CAC', key: 'BaselineLtv', width: 16 }, { header: 'Adjusted LTV:CAC', key: 'AdjustedLtv', width: 16 },
+        { header: 'Baseline LTV:CAC (lifetime)', key: 'BaselineLtv', width: 26 }, { header: 'Adjusted LTV:CAC (lifetime)', key: 'AdjustedLtv', width: 26 },
         { header: 'Baseline ROI %', key: 'BaselineRoi', width: 14 }, { header: 'Adjusted ROI %', key: 'AdjustedRoi', width: 14 },
       ];
       sbSc.getRow(1).font = { bold: true };

@@ -634,7 +634,7 @@ export function LtvForecastPanel() {
                       </p>
                     </div>
                     <div className="rounded-lg border border-slate-700/60 bg-slate-900/35 p-3">
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400">ROAS</p>
+                      <p className="text-[11px] uppercase tracking-wider text-slate-400">Lifetime ROAS</p>
                       <p className="mt-1 text-sm text-slate-300">Baseline</p>
                       <p className="text-lg font-semibold text-white">
                         {baselineMetrics.blendedRoas.toFixed(2)}x
@@ -997,7 +997,7 @@ export function LtvForecastPanel() {
                       isDark ? 'text-emerald-300 dark:text-emerald-300' : 'text-emerald-600'
                     )}
                   />{' '}
-                  LTV:CAC (12 months)
+                  LTV:CAC (12M)
                   <button
                     type="button"
                     className={cn(
@@ -1006,7 +1006,7 @@ export function LtvForecastPanel() {
                         ? 'border-slate-600 dark:border-slate-600 text-slate-300 dark:text-slate-300'
                         : 'border-slate-400 text-slate-600'
                     )}
-                    aria-label="Explain LTV:CAC Ratio"
+                    aria-label="Explain LTV:CAC (12M)"
                     data-tooltip-id="ltv-cac-ratio-tooltip"
                     data-tooltip-content="LTV:CAC compares customer value to acquisition cost. Values above 1.0 mean value exceeds cost."
                   >
@@ -1159,7 +1159,7 @@ export function LtvForecastPanel() {
                       <Tooltip
                         contentStyle={tooltipStyle}
                         formatter={(value: number, name: string) => {
-                          if (name === 'LTV:CAC') return [`${value.toFixed(2)}x`, name];
+                          if (name === 'LTV:CAC (12M)') return [`${value.toFixed(2)}x`, name];
                           return [formatCurrency(value), name];
                         }}
                       />
@@ -1197,7 +1197,7 @@ export function LtvForecastPanel() {
                         yAxisId="ratio"
                         type="monotone"
                         dataKey="ltvToCac"
-                        name="LTV:CAC"
+                        name="LTV:CAC (12M)"
                         stroke="#34d399"
                         dot={{ r: 2 }}
                         strokeWidth={2}
@@ -1245,7 +1245,7 @@ export function LtvForecastPanel() {
                         <Tooltip
                           contentStyle={tooltipStyle}
                           formatter={(value: number, name: string) => {
-                            if (name === 'LTV:CAC') return [`${value.toFixed(2)}x`, name];
+                            if (name === 'LTV:CAC (12M)') return [`${value.toFixed(2)}x`, name];
                             return [formatCurrency(value), name];
                           }}
                         />
@@ -1334,7 +1334,7 @@ export function LtvForecastPanel() {
                                 isDark ? 'text-slate-400 dark:text-slate-400' : 'text-slate-600'
                               )}
                             >
-                              {formatLtvToCac(scenario.ltvToCac)} LTV:CAC
+                              {formatLtvToCac(scenario.ltvToCac)} LTV:CAC (lifetime)
                             </div>
                           </div>
                         </div>
@@ -1355,7 +1355,7 @@ export function LtvForecastPanel() {
             >
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 <span className={cn('font-medium', isDark ? 'text-slate-300' : 'text-slate-700')}>
-                  LTV:CAC Ratio
+                  LTV:CAC (12M)
                 </span>
                 <span
                   className={cn(

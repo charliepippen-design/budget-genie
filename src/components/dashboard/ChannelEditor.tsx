@@ -51,6 +51,8 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
   const { theme } = useTheme();
   const vc = useVerticalConfig();
   const [isOpen, setIsOpen] = useState(false);
+  // A channel without its own value is worth the plan-wide value set in Assumptions.
+  const fallbackValue = useMediaPlanStore((state) => state.globalMultipliers.playerValue);
 
   const isDark = theme === 'dark' || theme === 'contrast';
 
@@ -94,6 +96,9 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
   const updateBaselineMetric = (field: keyof typeof config.baselineMetrics, val: number) => {
     updateChannelConfigField(channel.id, 'baselineMetrics', { [field]: val });
   };
+
+  const valuePerConversionLabel =
+    vc.vertical === 'igaming' ? 'Lifetime NGR per FTD' : `Value per ${vc.terms.conversion}`;
 
   const defaultSaturationCeiling = Math.max((config.price ?? 0) * 3, 10000);
   const saturationEnabled = (config.baselineMetrics.saturationCeiling ?? 0) > 0;
@@ -240,17 +245,6 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
               suffix="%"
               isDark={isDark}
             />
-            <PremiumSlider
-              label="Avg Order Value"
-              value={config.baselineMetrics.aov ?? 150}
-              onChange={(v) => updateBaselineMetric('aov', v)}
-              min={0}
-              max={1000000}
-              step={5}
-              icon={<DollarSign className="h-4 w-4" />}
-              prefix={symbol}
-              isDark={isDark}
-            />
           </motion.div>
         );
 
@@ -284,17 +278,6 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
               step={1}
               icon={<Percent className="h-4 w-4" />}
               suffix="%"
-              isDark={isDark}
-            />
-            <PremiumSlider
-              label="Avg Order Value"
-              value={config.baselineMetrics.aov ?? 150}
-              onChange={(v) => updateBaselineMetric('aov', v)}
-              min={0}
-              max={1000000}
-              step={5}
-              icon={<DollarSign className="h-4 w-4" />}
-              prefix={symbol}
               isDark={isDark}
             />
           </motion.div>
@@ -519,6 +502,20 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
                       'props' in variableInputs
                         ? variableInputs
                         : variableInputs}
+                      {/* Every buying model: what one conversion of this channel is worth over its lifetime. */}
+                      <div className="mt-4">
+                        <PremiumSlider
+                          label={valuePerConversionLabel}
+                          value={config.baselineMetrics.aov ?? fallbackValue}
+                          onChange={(v) => updateBaselineMetric('aov', v)}
+                          min={0}
+                          max={1000000}
+                          step={5}
+                          icon={<DollarSign className="h-4 w-4" />}
+                          prefix={symbol}
+                          isDark={isDark}
+                        />
+                      </div>
                     </AnimatePresence>
                   </div>
                 </motion.div>
@@ -557,7 +554,7 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
                       isDark={isDark}
                     />
                     <YieldMetricCard
-                      label="ROAS"
+                      label="Lifetime ROAS"
                       value={`${previewMetrics.roas.toFixed(2)}x`}
                       icon={<BarChart3 className="h-4 w-4" />}
                       color="from-emerald-500 to-teal-500"

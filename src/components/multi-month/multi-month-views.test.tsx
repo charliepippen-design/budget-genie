@@ -78,7 +78,7 @@ describe('ScenarioComparison', () => {
       useMultiMonthStore.getState().setComparisonScenario(id);
     });
     mount(<ScenarioComparison />);
-    expect(container.textContent).toContain('Total Revenue');
+    expect(container.textContent).toContain('Total cohort lifetime value');
     expect(container.textContent).toContain('Revenue Comparison');
   });
 });

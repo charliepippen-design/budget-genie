@@ -23,6 +23,7 @@ import { getEngine, subscribeEngine } from '@/engine/registry';
 import { selectEngineInput } from '@/engine/input';
 import type { EngineResult } from '@/engine/contract';
 import { discardPreApplyBackup } from '@/lib/crash-recovery';
+import { rescaleChannelValues } from '@/lib/value-derivation';
 import type { MediaPlanData, MediaPlanState } from '@/lib/media-plan/state';
 import {
   MEDIA_PLAN_STORE_KEY,
@@ -303,6 +304,17 @@ export const useMediaPlanStore = create<MediaPlanState>()(
         set((state) => ({
           globalMultipliers: { ...state.globalMultipliers, ...clean },
         }));
+      },
+
+      setValuePerConversion: (value) => {
+        const state = get();
+        const next = rescaleChannelValues(state, value);
+        if (!next) return false;
+        set({
+          channels: next.channels,
+          globalMultipliers: { ...state.globalMultipliers, playerValue: next.playerValue },
+        });
+        return true;
       },
 
       resetGlobalMultipliers: () => set({ globalMultipliers: { ...DEFAULT_MULTIPLIERS } }),

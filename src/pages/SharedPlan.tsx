@@ -311,7 +311,7 @@ function PlanDocument({ plan, result }: { plan: SharedPlanData; result: EngineRe
                 <th scope="col" className="pb-2 pl-3 text-right font-semibold">Share</th>
                 <th scope="col" className="pb-2 pl-3 text-right font-semibold">Spend</th>
                 <th scope="col" className="pb-2 pl-3 text-right font-semibold">{vc.terms.conversionPlural}</th>
-                <th scope="col" className="pb-2 pl-3 text-right font-semibold">ROAS</th>
+                <th scope="col" className="pb-2 pl-3 text-right font-semibold">Lifetime ROAS</th>
               </tr>
             </thead>
             <tbody>

@@ -229,7 +229,7 @@ export function PlanCanvas({ onOpenChannels }: { onOpenChannels: () => void }) {
                 <span className="text-right">Share</span>
                 <span className="text-right">Spend</span>
                 <span className="text-right">{vc.terms.conversionPlural}</span>
-                <span className="text-right">ROAS</span>
+                <span className="text-right">Lifetime ROAS</span>
                 <span className="text-right">On / lock</span>
               </div>
 
@@ -444,7 +444,7 @@ export function PlanCanvas({ onOpenChannels }: { onOpenChannels: () => void }) {
                   {format(scenario.projectedCohortValue)}
                 </p>
                 <p className={cn('text-[11px] leading-4', mutedClass)}>
-                  LTV:CAC {formatLtvToCac(scenario.ltvToCac)}
+                  LTV:CAC (lifetime) {formatLtvToCac(scenario.ltvToCac)}
                 </p>
               </div>
             ))}

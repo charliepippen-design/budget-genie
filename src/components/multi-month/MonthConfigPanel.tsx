@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { LayoutGrid, Upload, Sparkles, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { toMonthValue, useMultiMonthStore } from '@/hooks/use-multi-month-store';
+import { operatingCostRateOf } from '@/lib/multi-month/defaults';
 import { useMediaPlanStore } from '@/hooks/use-media-plan-store';
 import { CurrencySelector } from '@/components/common/CurrencySelector';
 
@@ -37,6 +39,8 @@ export function MonthConfigPanel() {
     months,
     monthsCustomized,
     generateMonths,
+    globalSettings,
+    setGlobalSettings,
   } = useMultiMonthStore();
 
   // Months follow the main plan until the user edits a month by hand.
@@ -158,6 +162,29 @@ export function MonthConfigPanel() {
                   Plan changed: resync months
                 </Button>
               )}
+
+              {/* Operating costs: deducted from each month's net revenue in the P&L. */}
+              <div className="flex items-center gap-2">
+                <Label htmlFor="timeline-operating-costs" className="text-sm text-muted-foreground whitespace-nowrap">
+                  Operating costs (% of net revenue)
+                </Label>
+                <Input
+                  id="timeline-operating-costs"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  title="Share of each month's net revenue deducted as operating costs in the P&L, on top of media spend. Default 15%."
+                  value={Math.round(operatingCostRateOf(globalSettings) * 1000) / 10}
+                  onChange={(e) => {
+                    const pct = parseFloat(e.target.value);
+                    if (Number.isFinite(pct)) {
+                      setGlobalSettings({ operatingCostRate: Math.min(100, Math.max(0, pct)) / 100 });
+                    }
+                  }}
+                  className="h-8 w-20 text-sm bg-background border-border"
+                />
+              </div>
 
               {/* Total Display */}
               <Badge variant="secondary" className="px-3 py-1 text-sm">

@@ -501,7 +501,7 @@ const OutputContent = () => {
               <p className="text-lg text-muted-foreground">
                 {$(scenarioEnvelope[0].projectedCohortValue)}
               </p>
-              <p className="text-sm text-muted-foreground mt-3">LTV:CAC</p>
+              <p className="text-sm text-muted-foreground mt-3">LTV:CAC (lifetime)</p>
               <p className="text-lg font-semibold text-foreground">
                 {formatLtvToCac(scenarioEnvelope[0].ltvToCac)}
               </p>
@@ -523,7 +523,7 @@ const OutputContent = () => {
               <p className="text-lg text-muted-foreground">
                 {$(scenarioEnvelope[1].projectedCohortValue)}
               </p>
-              <p className="text-sm text-muted-foreground mt-3">LTV:CAC</p>
+              <p className="text-sm text-muted-foreground mt-3">LTV:CAC (lifetime)</p>
               <p className="text-lg font-semibold text-foreground">
                 {formatLtvToCac(scenarioEnvelope[1].ltvToCac)}
               </p>
@@ -545,7 +545,7 @@ const OutputContent = () => {
               <p className="text-lg text-muted-foreground">
                 {$(scenarioEnvelope[2].projectedCohortValue)}
               </p>
-              <p className="text-sm text-muted-foreground mt-3">LTV:CAC</p>
+              <p className="text-sm text-muted-foreground mt-3">LTV:CAC (lifetime)</p>
               <p className="text-lg font-semibold text-foreground">
                 {formatLtvToCac(scenarioEnvelope[2].ltvToCac)}
               </p>

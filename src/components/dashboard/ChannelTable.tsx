@@ -527,7 +527,7 @@ export function ChannelTable() {
                   </Tooltip>
                 </TableHead>
               ) : null}
-              <TableHead className="text-right">{renderSortHeader('ROAS', 'roas')}</TableHead>
+              <TableHead className="text-right">{renderSortHeader('Lifetime ROAS', 'roas')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

@@ -137,7 +137,7 @@ export function MultiMonthCharts() {
                   stroke="hsl(var(--chart-1))" 
                   strokeWidth={2}
                   dot={{ r: 3 }}
-                  name="Revenue"
+                  name="Cohort lifetime value"
                 />
               </LineChart>
             </ResponsiveContainer>

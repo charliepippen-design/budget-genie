@@ -11,8 +11,8 @@ export function PlanDiff({ before, after }: { before: PlanDiffSide; after: PlanD
   const roas = (n: number | null) => (typeof n === 'number' ? `${n.toFixed(2)}x` : '-');
   const rows: [string, string, string][] = [
     ['Budget', money(before.totalBudget), money(after.totalBudget)],
-    ['Revenue', money(before.revenue), money(after.revenue)],
-    ['ROAS', roas(before.roas), roas(after.roas)],
+    ['Cohort lifetime value', money(before.revenue), money(after.revenue)],
+    ['Lifetime ROAS', roas(before.roas), roas(after.roas)],
     ['Markets', marketLabel(before), marketLabel(after)],
   ];
   return (

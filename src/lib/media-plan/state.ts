@@ -94,6 +94,11 @@ export interface MediaPlanActions {
 
   // Actions - Multipliers
   setGlobalMultipliers: (updates: Partial<GlobalMultipliers>) => void;
+  /**
+   * Sets the plan's value per conversion: every channel's value is rescaled in proportion so the
+   * conversion-weighted average (before the market factor) is `value`. False when it cannot be done.
+   */
+  setValuePerConversion: (value: number) => boolean;
   resetGlobalMultipliers: () => void;
 
   // Actions - Rebalance

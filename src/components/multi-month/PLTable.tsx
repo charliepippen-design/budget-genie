@@ -306,7 +306,7 @@ export function PLTable() {
                 <TableHead className="text-right">Budget</TableHead>
                 <TableHead className="text-right">Spend</TableHead>
                 {isIgaming ? <TableHead className="text-right">Active Players</TableHead> : null}
-                <TableHead className="text-right">Revenue</TableHead>
+                <TableHead className="text-right">Cohort lifetime value</TableHead>
                 {isIgaming ? <TableHead className="text-right">GGR</TableHead> : null}
                 {isIgaming ? <TableHead className="text-right">Bonus</TableHead> : null}
                 {isIgaming ? <TableHead className="text-right">NGR</TableHead> : null}
@@ -401,7 +401,7 @@ export function PLTable() {
                   <TableHead className="p-0">Budget</TableHead>
                   <TableHead className="text-right p-0">Spend</TableHead>
                   <TableHead className="text-right p-0">Conv.</TableHead>
-                  <TableHead className="text-right p-0">Revenue</TableHead>
+                  <TableHead className="text-right p-0">Cohort lifetime value</TableHead>
                   <TableHead className="text-right p-0">OpEx</TableHead>
                   <TableHead className="text-right p-0">Net P/L</TableHead>
                   <TableHead className="text-right pr-4 p-0">Cumulative</TableHead>

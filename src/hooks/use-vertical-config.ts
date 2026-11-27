@@ -123,10 +123,10 @@ You are powered by Claude claude-sonnet-4-6 for analysis and Gemini Flash for qu
     report: {
       heroTitle: 'Campaign Performance Forecast',
       customerCountLabel: 'Projected FTDs',
-      revenueLabel: 'Projected Player Value (lifetime)',
+      revenueLabel: 'Projected Player Value',
       paybackLabel: 'Player Payback Period',
       cohortValueLabel: 'Player Cohort Value',
-      primaryKpi: 'LTV : CAC Ratio',
+      primaryKpi: 'LTV:CAC (lifetime)',
     },
     accent: { primary: 'indigo', hex: '#b998df' },
   },

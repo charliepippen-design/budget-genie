@@ -87,6 +87,35 @@ const GLOBAL_MULTIPLIERS_FALLBACK: GlobalMultipliers = {
   bonusRate: 0.25,
 };
 
+/** Editable value per conversion; commits on Enter or when the field loses focus. */
+function ValuePerConversionInput({ value, onCommit }: { value: number; onCommit: (next: number) => boolean }) {
+  const shown = (Math.round(value * 100) / 100).toString();
+  const [draft, setDraft] = useState(shown);
+  React.useEffect(() => {
+    setDraft(shown);
+  }, [shown]);
+  const commit = () => {
+    const next = parseFloat(draft);
+    if (!Number.isFinite(next) || next <= 0 || next === parseFloat(shown) || !onCommit(next)) setDraft(shown);
+  };
+  return (
+    <Input
+      type="number"
+      min="0"
+      step="1"
+      aria-label="Lifetime NGR per FTD"
+      data-testid="lifetime-ngr-per-ftd"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+      }}
+      className="mt-1 h-8 w-40 font-mono text-sm"
+    />
+  );
+}
+
 // ------------------------------------------------------------------
 // SUB-COMPONENT: GlobalMultipliers
 // ------------------------------------------------------------------
@@ -95,6 +124,7 @@ const GlobalMultipliers: React.FC = () => {
   const {
     globalMultipliers = GLOBAL_MULTIPLIERS_FALLBACK,
     setGlobalMultipliers,
+    setValuePerConversion,
     totalBudget,
   } = useProjectStore();
   const { revenueModelMonth, channels: resultChannels } = usePlanResult();
@@ -258,25 +288,31 @@ const GlobalMultipliers: React.FC = () => {
             <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
               Lifetime NGR per FTD
             </p>
-            <p className="mt-1 font-mono text-sm" data-testid="lifetime-ngr-per-ftd">
-              {format(globalMultipliers.playerValue)}
-            </p>
+            <ValuePerConversionInput
+              value={valueSteps ? valueSteps.channelMixValue : globalMultipliers.playerValue}
+              onCommit={(next) =>
+                valueSteps ? setValuePerConversion(next) : (setGlobalMultipliers({ playerValue: next }), true)
+              }
+            />
             <p className={cn('mt-1 text-xs', isDark ? 'text-slate-400' : 'text-slate-600')}>
               Net gaming revenue (after bonuses) one first-time depositor brings in over their whole
               life. It is a lifetime total, not a monthly figure: with a retention rate of{' '}
               {(globalMultipliers.retentionRate * 100).toFixed(0)}%, {' '}
               {((1 - Math.min(0.99, Math.max(0, globalMultipliers.retentionRate))) * 100).toFixed(0)}% of it is
-              earned in the first month. Set when the plan was created; markets and channels with their
-              own value adjust it.
+              earned in the first month. It is the average of the channels' values, weighted by their
+              FTDs: change it and every channel's value is rescaled in proportion.
             </p>
             {valueSteps ? (
               <p
                 className={cn('mt-2 font-mono text-xs', isDark ? 'text-slate-300' : 'text-slate-700')}
                 data-testid="lifetime-ngr-derivation"
               >
-                Base {format(valueSteps.baseValue)} → channel mix {format(valueSteps.channelMixValue)} (
-                {valueSteps.channelsWithOwnValue} of {valueSteps.channelCount} channels use their own value,
-                weighted by FTDs) × market factor {valueSteps.marketFactor.toFixed(3)} (market reference LTV{' '}
+                Channel values weighted by FTDs {format(valueSteps.channelMixValue)} (
+                {valueSteps.channelsWithOwnValue} of {valueSteps.channelCount} channels use their own value
+                {valueSteps.channelsWithOwnValue < valueSteps.channelCount
+                  ? `, the others the fallback ${format(valueSteps.baseValue)}`
+                  : ''}
+                ) × market factor {valueSteps.marketFactor.toFixed(3)} (market reference LTV{' '}
                 {format(valueSteps.marketLtv)} ÷ Tier 1 {format(valueSteps.referenceLtv)}) ={' '}
                 {format(valueSteps.planValue)} per FTD used by the plan
               </p>

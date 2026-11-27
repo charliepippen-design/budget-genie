@@ -363,7 +363,7 @@ const ReportContent = () => {
                 <p className="mt-1 text-xs text-muted-foreground">
                   Lifetime cohort net: {$(netCohort)}
                 </p>
-                <p className="mt-4 text-sm text-muted-foreground">LTV : CAC Ratio</p>
+                <p className="mt-4 text-sm text-muted-foreground">LTV:CAC (lifetime)</p>
                 <p
                   className={`mt-2 text-xl font-semibold ${
                     (scenarioEnvelope[1].ltvToCac ?? 0) > 2
@@ -411,7 +411,7 @@ const ReportContent = () => {
               <p className="text-2xl font-bold">{$(scenarioEnvelope[0].projectedLtvPerUser)}</p>
               <p className="mt-3 text-sm text-muted-foreground">{vc.report.cohortValueLabel}</p>
               <p className="text-lg font-semibold">{$(scenarioEnvelope[0].projectedCohortValue)}</p>
-              <p className="mt-3 text-sm text-muted-foreground">LTV:CAC</p>
+              <p className="mt-3 text-sm text-muted-foreground">LTV:CAC (lifetime)</p>
               <p className="text-lg font-semibold">{formatLtvToCac(scenarioEnvelope[0].ltvToCac)}</p>
               <p className="mt-4 text-xs text-muted-foreground">
                 If market conditions worsen by 15%
@@ -429,7 +429,7 @@ const ReportContent = () => {
               <p className="text-2xl font-bold">{$(scenarioEnvelope[1].projectedLtvPerUser)}</p>
               <p className="mt-3 text-sm text-muted-foreground">{vc.report.cohortValueLabel}</p>
               <p className="text-lg font-semibold">{$(scenarioEnvelope[1].projectedCohortValue)}</p>
-              <p className="mt-3 text-sm text-muted-foreground">LTV:CAC</p>
+              <p className="mt-3 text-sm text-muted-foreground">LTV:CAC (lifetime)</p>
               <p className="text-lg font-semibold">{formatLtvToCac(scenarioEnvelope[1].ltvToCac)}</p>
               <p className="mt-4 text-xs text-muted-foreground">
                 Expected outcome based on your benchmarks
@@ -444,7 +444,7 @@ const ReportContent = () => {
               <p className="text-2xl font-bold">{$(scenarioEnvelope[2].projectedLtvPerUser)}</p>
               <p className="mt-3 text-sm text-muted-foreground">{vc.report.cohortValueLabel}</p>
               <p className="text-lg font-semibold">{$(scenarioEnvelope[2].projectedCohortValue)}</p>
-              <p className="mt-3 text-sm text-muted-foreground">LTV:CAC</p>
+              <p className="mt-3 text-sm text-muted-foreground">LTV:CAC (lifetime)</p>
               <p className="text-lg font-semibold">{formatLtvToCac(scenarioEnvelope[2].ltvToCac)}</p>
               <p className="mt-4 text-xs text-muted-foreground">If conditions improve by 15%</p>
             </div>

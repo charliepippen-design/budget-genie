@@ -148,6 +148,16 @@ export const DEFAULT_CHANNELS: ChannelMonthConfig[] = [
   },
 ];
 
+/** Operating costs as a share of net revenue when the user has not set one. */
+export const DEFAULT_OPERATING_COST_RATE = 0.15;
+
+/** The rate the Timeline P&L uses: the setting, limited to 0-100%, or the default. */
+export function operatingCostRateOf(settings: Pick<GlobalPlanSettings, 'operatingCostRate'>): number {
+  const rate = settings.operatingCostRate;
+  if (typeof rate !== 'number' || !Number.isFinite(rate)) return DEFAULT_OPERATING_COST_RATE;
+  return Math.min(1, Math.max(0, rate));
+}
+
 export const DEFAULT_GLOBAL_SETTINGS: GlobalPlanSettings = {
   baseMonthlyBudget: 50000,
   growthRate: 10,
@@ -157,6 +167,7 @@ export const DEFAULT_GLOBAL_SETTINGS: GlobalPlanSettings = {
   ctrBump: 0,
   cpaTarget: null,
   roasTarget: null,
+  operatingCostRate: DEFAULT_OPERATING_COST_RATE,
 };
 
 export const DEFAULT_CONSTRAINTS: OptimizationConstraints = {

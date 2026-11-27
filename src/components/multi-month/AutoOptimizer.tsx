@@ -326,7 +326,7 @@ export function AutoOptimizer() {
 
                     <div className="grid grid-cols-3 gap-2 text-xs mb-2">
                       <div>
-                        <div className="text-muted-foreground">Revenue</div>
+                        <div className="text-muted-foreground">Cohort lifetime value</div>
                         <div className="font-mono font-medium">
                           {formatCurrency(result.metrics.totalRevenue, true)}
                         </div>
@@ -343,7 +343,7 @@ export function AutoOptimizer() {
                         </div>
                       </div>
                       <div>
-                        <div className="text-muted-foreground">ROAS</div>
+                        <div className="text-muted-foreground">Lifetime ROAS</div>
                         <div className="font-mono font-medium">
                           {result.metrics.avgRoas.toFixed(2)}x
                         </div>

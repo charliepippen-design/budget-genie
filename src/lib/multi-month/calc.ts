@@ -3,7 +3,7 @@ import {
   normalizeIgamingRevenueInputs,
 } from '@/lib/igaming-revenue-model';
 import type { ChannelWithMetrics } from '@/lib/media-plan/types';
-import { DEFAULT_CHANNELS } from './defaults';
+import { DEFAULT_CHANNELS, operatingCostRateOf } from './defaults';
 import type {
   ChannelMonthConfig,
   GlobalPlanSettings,
@@ -306,7 +306,7 @@ export function calculatePlanMetrics<M extends MonthMetricsInput = MonthData>(
     const waterfall = waterfallSeries[idx];
     // iGaming P/L is earned on NGR (after bonuses); other industries use channel revenue.
     const netRevenue = waterfall ? waterfall.ngr : month.revenue;
-    const operatingCosts = netRevenue * 0.15; // 15% operating costs
+    const operatingCosts = netRevenue * operatingCostRateOf(globalSettings);
     const netProfit = netRevenue - month.totalSpend - operatingCosts;
     cumulativeProfit += netProfit;
 

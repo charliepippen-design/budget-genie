@@ -86,7 +86,7 @@ describe('(b) the result card shows a before/after diff', () => {
 
     const { container, unmount } = renderCard('update_brief', res);
     const text = container.querySelector('[data-testid="plan-diff"]')!.textContent!;
-    for (const label of ['Budget', 'Revenue', 'ROAS', 'Markets']) expect(text).toContain(label);
+    for (const label of ['Budget', 'Cohort lifetime value', 'Lifetime ROAS', 'Markets']) expect(text).toContain(label);
     expect(text).toContain('→');
     expect(text).toContain('US, FR');
     expect(container.textContent).toContain('Plan rebuilt');

@@ -372,7 +372,7 @@ export function ChartSection({ channels, categoryTotals }: ChartSectionProps) {
 
       <Card className="xl:col-span-3 border border-slate-700/60 bg-slate-900/50 backdrop-blur-md shadow-[0_10px_35px_rgba(15,23,42,0.45)]">
         <CardHeader className="pb-2">
-          <CardTitle className="text-base font-semibold">ROAS Trend Over Time</CardTitle>
+          <CardTitle className="text-base font-semibold">Lifetime ROAS Trend Over Time</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="h-[270px]">
