@@ -132,7 +132,9 @@ export function FTDVelocityEngine() {
         tone: 'emerald' as const,
       },
       {
-        label: vc.terms.revenueMetric,
+        // iGaming: this is the NGR the month's FTDs earn in their first month, not the lifetime
+        // figure the header calls "Projected Player Value".
+        label: vc.vertical === 'igaming' ? 'NGR (month 1)' : vc.terms.revenueMetric,
         value: format(metrics.ngr),
         subMetric:
           vc.vertical === 'igaming' ? 'Post-bonus & cost adjusted' : 'Projected gross revenue',

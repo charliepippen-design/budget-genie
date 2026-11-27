@@ -6,8 +6,10 @@ import { useProjectStore } from '../../store/useProjectStore';
 import {
   ChannelWithMetrics,
   useChannelsWithMetrics,
+  useGeoMarketProfile,
   usePlanResult,
 } from '@/hooks/use-media-plan-store'; // Keep types/helpers valid
+import { deriveValuePerConversion } from '@/lib/value-derivation';
 import { parseRateInput } from '@/lib/igaming-revenue-model';
 
 // FIX: Use relative imports for UI components as requested
@@ -95,7 +97,10 @@ const GlobalMultipliers: React.FC = () => {
     setGlobalMultipliers,
     totalBudget,
   } = useProjectStore();
-  const { revenueModelMonth } = usePlanResult();
+  const { revenueModelMonth, channels: resultChannels } = usePlanResult();
+  const geoProfile = useGeoMarketProfile();
+  // Display only: how the value above becomes the value per FTD the plan's figures use.
+  const valueSteps = deriveValuePerConversion(globalMultipliers.playerValue, resultChannels, geoProfile);
   const vc = useVerticalConfig();
   const { symbol, format } = useCurrency();
   const { toast } = useToast();
@@ -264,6 +269,18 @@ const GlobalMultipliers: React.FC = () => {
               earned in the first month. Set when the plan was created; markets and channels with their
               own value adjust it.
             </p>
+            {valueSteps ? (
+              <p
+                className={cn('mt-2 font-mono text-xs', isDark ? 'text-slate-300' : 'text-slate-700')}
+                data-testid="lifetime-ngr-derivation"
+              >
+                Base {format(valueSteps.baseValue)} → channel mix {format(valueSteps.channelMixValue)} (
+                {valueSteps.channelsWithOwnValue} of {valueSteps.channelCount} channels use their own value,
+                weighted by FTDs) × market factor {valueSteps.marketFactor.toFixed(3)} (market reference LTV{' '}
+                {format(valueSteps.marketLtv)} ÷ Tier 1 {format(valueSteps.referenceLtv)}) ={' '}
+                {format(valueSteps.planValue)} per FTD used by the plan
+              </p>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-3">

@@ -624,3 +624,48 @@ Cosa resta:
 - I mesi con canali modificati a mano prima di questa correzione non hanno il costo per conversione di RevShare e Hybrid finché non si usa "Plan changed: resync months" o il "Reset" del mese.
 - Gli scenari salvati della Timeline e lo Scenario Comparison non sono stati toccati: usano ancora i canali salvati con lo scenario.
 - Motore beta (`src/engine/v1/timeline.ts`): non toccato.
+
+### 12.11 Etichette del valore per FTD e derivazione
+
+Data: 28 novembre 2026. Solo etichette e testi: nessun calcolo modificato. L'output del motore sui tre scenari è identico byte per byte a quello di 12.10.
+
+**Come sono legati 250, 271 e 233 sul piano di test.**
+
+| Numero | Cos'è | Dove | Entra nei calcoli? |
+|---|---|---|---|
+| 250 | Lifetime NGR per FTD di Assumptions (`playerValue`), preso dal pacchetto iGaming alla creazione del piano | `src/components/dashboard/SettingsConsole.tsx:262` | Solo come ripiego: lo usa un canale che non ha un valore proprio (`src/lib/media-plan/channel-metrics.ts:85`). Nei piani generati ogni canale ha il suo valore (`src/lib/plan-generator.ts:142`, da 90 a 300 nel pacchetto iGaming), quindi 250 non incide su nessuna cifra |
+| 271 | Media dell'LTV dei cinque paesi Tier 1 | `src/lib/geo-market-data.ts:75-78`; in Markets era "Blended LTV" | Solo come rapporto: LTV dei mercati del piano ÷ 271 è il fattore di mercato (`channel-metrics.ts:78-79`). Con Tier 1 al 100% il fattore è 1 |
+| 233 | Valore per FTD che il piano usa davvero: valore a vita della coorte ÷ FTD | Media dei valori dei canali pesata sui loro FTD, per il fattore di mercato (`channel-metrics.ts:93`, `src/types/channel.ts:269`) | Sì: è il numero dietro Projected Player Value, ROAS a vita, NGR mensile e payback |
+
+Il "12M LTV per User" del What-if è lo stesso 233 moltiplicato per la quota incassata in 12 mesi (`1 − 0,55^12`, cioè 99,9%): per questo le due cifre quasi coincidono. Il bonus non trasforma il valore: l'NGR è già al netto dei bonus e il Bonus rate serve solo a risalire al GGR (`src/lib/igaming-revenue-model.ts:14`).
+
+**Etichette applicate.**
+
+| Dove | Prima | Ora |
+|---|---|---|
+| Header, riquadro del valore (solo iGaming) | "Projected Player Value" | Invariata, con tooltip "Lifetime NGR of the players acquired this month" |
+| Markets, ultimo nodo del funnel (solo iGaming) | "Projected Player Value" | "NGR (month 1)" |
+| Banner di perdita, sintesi della strategia, dati passati all'AI del report | "Break-even cost per customer" | "Month-1 break-even CPA" |
+| Markets, riquadro in alto | "Blended LTV" | "Market reference LTV" |
+| Assumptions, sotto Lifetime NGR per FTD | — | Riga di derivazione: valore base → media dei canali pesata sugli FTD (con il numero di canali che usano un valore proprio) × fattore di mercato (LTV di riferimento ÷ Tier 1) = valore per FTD usato dal piano |
+
+La derivazione è letta dalle cifre del motore (`src/lib/value-derivation.ts`) e non ne calcola di nuove; un test verifica che l'ultimo passaggio sia esattamente valore della coorte ÷ FTD.
+
+**Stessa etichetta, numeri diversi: altri punti trovati, non modificati.**
+
+1. **"Blended CPA".** In Markets è il CPA di riferimento dei mercati (`GlobalGeoArbitrageTokenMatrix.tsx:233`); in SummaryCards, export e grafico del What-if è il costo per FTD del piano (`SummaryCards.tsx:103`, `export-service.ts:129`, `LtvForecastPanel.tsx:1188`).
+2. **"NGR/FTD"** nel funnel di Markets è l'NGR del primo mese per FTD (`FTDVelocityEngine.tsx:130`), mentre "Lifetime NGR per FTD" in Assumptions è il totale a vita.
+3. **"Revenue".** Nella tabella e nei grafici della Timeline è il valore a vita della coorte del mese (`PLTable.tsx:309`, `MultiMonthCharts.tsx:140`), accanto a GGR e NGR che sono mensili. Lo stesso vale per "Revenue" negli export per canale e nel confronto prima/dopo dell'assistente (`export-service.ts:280`, `PlanDiff.tsx:14`).
+4. **"ROAS" senza aggettivo** in tabella canali, editor, export e Timeline è il ROAS a vita; l'header distingue "Lifetime ROAS" e ROAS del mese 1.
+5. **"LTV:CAC".** Nel What-if il valore grande è calcolato sul valore a 12 mesi (`LtvForecastPanel.tsx:1032`); nelle schede Bear/Base/Bull dello stesso pannello, nel Report e nell'Output è calcolato sul valore a vita (`LtvForecastPanel.tsx:1337`, `Report.tsx:376`).
+6. **"Player Value".** "Projected Player Value" è il totale della coorte; "Player Value per FTD" nel Report è il valore di un giocatore nello scenario (`Report.tsx:409`); "12-month player value" è il valore a 12 mesi (`Report.tsx:271`).
+7. **"Projected Player Value (lifetime)"** nel Report e nell'Output indica lo stesso numero dell'header con un nome leggermente diverso.
+
+| Controllo | Esito |
+|---|---|
+| Script indipendente | 145 su 145, output del motore invariato |
+| Type-check, lint, build | Passano |
+| Unit test | 134 file, 3252 test |
+| E2E su dev server | 23 su 23 |
+
+Non verificato a schermo: l'aspetto del tooltip e della riga di derivazione nel browser.

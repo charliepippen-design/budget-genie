@@ -235,7 +235,7 @@ export function GlobalGeoArbitrageTokenMatrix() {
           />
           <StatChip
             isDark={isDark}
-            label="Blended LTV"
+            label="Market reference LTV"
             value={format(geoProfile.blendedLtv)}
           />
         </div>

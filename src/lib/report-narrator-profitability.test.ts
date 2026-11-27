@@ -60,7 +60,7 @@ describe('narrator prompt profitability', () => {
     const data = prompt.slice(prompt.indexOf('Plan data:'));
     const lines = data.split('\n');
     expect(lines[1]).toBe('- Monthly profit or loss (engine): LOSS of €18,783 per month');
-    expect(lines[2]).toBe('- Break-even cost per customer (engine): €11 (current €178)');
+    expect(lines[2]).toBe('- Month-1 break-even CPA (engine): €11 (current €178)');
     expect(prompt).toContain('THIS PLAN LOSES MONEY');
     expect(prompt).toContain('Never describe return on spend or value as positive');
     expect(prompt).toContain('Projected Player Value (lifetime): €28,704');
@@ -82,7 +82,7 @@ describe('narrator prompt profitability', () => {
       })
     );
     expect(prompt).toContain('Monthly profit or loss (engine): PROFIT of €5,200 per month');
-    expect(prompt).toContain('Break-even cost per customer (engine): €250 (current €178)');
+    expect(prompt).toContain('Month-1 break-even CPA (engine): €250 (current €178)');
     expect(prompt).not.toContain('THIS PLAN LOSES MONEY');
   });
 
@@ -90,7 +90,7 @@ describe('narrator prompt profitability', () => {
     const prompt = await promptFor(
       losing({ profitability: { losesMoney: true, monthlyContribution: -100, breakEvenCpa: null, blendedCpa: null } })
     );
-    expect(prompt).toContain('Break-even cost per customer (engine): Not calculable (current Not calculable)');
+    expect(prompt).toContain('Month-1 break-even CPA (engine): Not calculable (current Not calculable)');
     generateJSON.mockClear();
     const bare = await promptFor(losing({ profitability: undefined }));
     expect(bare).not.toContain('(engine)');

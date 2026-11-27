@@ -87,7 +87,7 @@ function buildPrompt(input: ReportNarratorInput): string {
           ? `LOSS of ${$(Math.abs(p.monthlyContribution))} per month`
           : `PROFIT of ${$(p.monthlyContribution)} per month`
       }
-- Break-even cost per customer (engine): ${
+- Month-1 break-even CPA (engine): ${
         p.breakEvenCpa === null ? 'Not calculable' : $(p.breakEvenCpa)
       } (current ${p.blendedCpa === null ? 'Not calculable' : $(p.blendedCpa)})
 `

@@ -137,7 +137,7 @@ describe('useReportNarrative', () => {
     });
     const prompt = generateJSON.mock.calls[0][0] as string;
     expect(prompt).toContain('Monthly profit or loss (engine):');
-    expect(prompt).toContain('Break-even cost per customer (engine):');
+    expect(prompt).toContain('Month-1 break-even CPA (engine):');
     expect(prompt).not.toMatch(/Month 1/);
   });
 

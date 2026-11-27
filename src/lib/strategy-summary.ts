@@ -55,7 +55,7 @@ function withProfitability(parts: string[], input: StrategySummaryInput): string
   if (health.losesMoney && health.breakEvenCpa !== null) {
     const current = health.blendedCpa === null ? 'n/a' : format(health.blendedCpa);
     return [
-      `At these assumptions this plan loses about ${format(Math.abs(health.monthlyContribution))} per month. Break-even cost per customer is ${format(health.breakEvenCpa)} (current ${current}).`,
+      `At these assumptions this plan loses about ${format(Math.abs(health.monthlyContribution))} per month. Month-1 break-even CPA is ${format(health.breakEvenCpa)} (current ${current}).`,
       opening,
       'At these assumptions that projected value does not cover the media cost.',
       ...rest,

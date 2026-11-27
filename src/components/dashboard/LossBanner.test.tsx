@@ -30,7 +30,7 @@ describe('LossBannerView', () => {
     const alert = el.querySelector('[role="alert"]');
     expect(alert?.textContent).toContain('This plan loses money');
     expect(alert?.textContent).toContain('-€14,062');
-    expect(alert?.textContent).toContain('Break-even cost per customer: €100 (current €110)');
+    expect(alert?.textContent).toContain('Month-1 break-even CPA: €100 (current €110)');
   });
 
   it('renders nothing for a profitable or non-computable plan', () => {

@@ -29,7 +29,7 @@ describe('buildStrategySummary', () => {
     expect(text.startsWith('At these assumptions this plan loses about €18,783 per month.')).toBe(
       true
     );
-    expect(text).toContain('Break-even cost per customer is €11 (current €178).');
+    expect(text).toContain('Month-1 break-even CPA is €11 (current €178).');
     expect(text).toContain('that projected value does not cover the media cost');
     expect(text.indexOf('loses about')).toBeLessThan(text.indexOf('projecting €28,704'));
   });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { RangeLine } from '@/components/plan/RangeLine';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useBudgetEngine } from '@/hooks/use-budget-engine';
 import {
@@ -50,6 +51,8 @@ export function PlanKpiBar() {
   // `range` is the engine's likely range for the figure, shown under it; absent with point estimates.
   const tiles: Array<{
     label: string;
+    /** Shown on hover or focus of the label. */
+    tooltip?: string;
     value: string;
     hint?: string;
     tone?: 'good' | 'bad';
@@ -58,6 +61,7 @@ export function PlanKpiBar() {
   }> = [
     {
       label: vc.terms.revenueMetric,
+      tooltip: vc.vertical === 'igaming' ? 'Lifetime NGR of the players acquired this month' : undefined,
       value: format(totals.projectedRevenue),
       range: ranges?.totals.revenue,
       rangeFormat: format,
@@ -132,7 +136,24 @@ export function PlanKpiBar() {
 
       {tiles.map((tile) => (
         <div key={tile.label} className={tileClass}>
-          <p className={labelClass}>{tile.label}</p>
+          {tile.tooltip ? (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <p
+                    className={cn(labelClass, 'cursor-help underline decoration-dotted underline-offset-2')}
+                    tabIndex={0}
+                    title={tile.tooltip}
+                  >
+                    {tile.label}
+                  </p>
+                </TooltipTrigger>
+                <TooltipContent>{tile.tooltip}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          ) : (
+            <p className={labelClass}>{tile.label}</p>
+          )}
           <p
             className={cn(
               'truncate text-xl font-bold leading-7 tabular-nums',
