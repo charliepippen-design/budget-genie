@@ -17,7 +17,7 @@ import { useProjectStore } from '../../store/useProjectStore';
 import { ChannelData, ChannelCategory } from '@/hooks/use-media-plan-store';
 import { cn } from '@/lib/utils';
 import { CATEGORY_INFO } from '@/lib/mediaplan-data';
-import { REGULATED_STRATEGIES, UNREGULATED_STRATEGIES, StrategyDef } from '@/lib/wizard-strategies';
+import { REGULATED_STRATEGIES, UNREGULATED_STRATEGIES, StrategyDef, applyCategoryStrategy } from '@/lib/wizard-strategies';
 
 interface BudgetWizardProps {
     isOpen?: boolean; // Made optional for Uncontrolled mode
@@ -31,7 +31,7 @@ export const BudgetWizard: React.FC<BudgetWizardProps> = ({ isOpen: controlledOp
     const isControlled = typeof controlledOpen !== 'undefined';
     const isOpen = isControlled ? controlledOpen : internalOpen;
 
-    const { channels, setAllocations } = useProjectStore();
+    const { channels, setChannels, totalBudget } = useProjectStore();
     const [activeTab, setActiveTab] = useState('regulated');
 
     const handleOpenChange = (open: boolean) => {
@@ -43,43 +43,8 @@ export const BudgetWizard: React.FC<BudgetWizardProps> = ({ isOpen: controlledOp
     };
 
     const handleApplyStrategy = (strategy: StrategyDef) => {
-        // 1. Group Channels by Category
-        const channelsByCategory: Record<string, string[]> = {};
-        channels.forEach(ch => {
-            if (!channelsByCategory[ch.category]) channelsByCategory[ch.category] = [];
-            channelsByCategory[ch.category].push(ch.id);
-        });
-
-        const newAllocations: Record<string, number> = {};
-
-        // 2. Distribute Budget
-        Object.entries(strategy.distribution).forEach(([category, targetPct]) => {
-            const categoryChannels = channelsByCategory[category] || [];
-            if (categoryChannels.length === 0) return;
-
-            // Simple even distribution within category for now
-            const perChannel = targetPct / categoryChannels.length;
-            categoryChannels.forEach(id => {
-                newAllocations[id] = perChannel;
-            });
-        });
-
-        // 3. Handle Categories NOT in the strategy (set to 0 or leave?)
-        // Strategy implies total control, so we should zero out others to normalize correctly?
-        // Let's assume the distribution sums to 100%. If not, normalization in store handles it.
-        // We only set what is defined. The store's setAllocations uses a merge strategy, 
-        // so we need to be careful. The current store implementation update only touched IDs.
-        // To be safe and "take over", really we should probably zero everything else or 
-        // rely on `setAllocations` being comprehensive. 
-        // 
-        // Let's explicitly set 0 for known channels not in the target set to ensure clean switch.
-        channels.forEach(ch => {
-            if (newAllocations[ch.id] === undefined) {
-                newAllocations[ch.id] = 0;
-            }
-        });
-
-        setAllocations(newAllocations);
+        // Shares are of the monthly budget; fixed-fee channels take theirs as their fee (see applyCategoryStrategy).
+        setChannels(applyCategoryStrategy(channels, strategy.distribution, totalBudget));
         handleOpenChange(false);
     };
 

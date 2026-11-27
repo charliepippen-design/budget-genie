@@ -95,7 +95,8 @@ export function computePlaceholderWhatIf(
             roasLiftPct,
             decayCurve,
           }).cumulative,
-      observedLtv
+      observedLtv,
+      cohort?.valuePerFtd
     );
   };
   const baselineCalibration = calibrate(baseline);
@@ -144,6 +145,8 @@ export function computePlaceholderWhatIf(
       monthlyChurn: stressed ? 1 - stressed.retentionRate : assumptions.churnRate,
       monthlyExpansion: curve.monthlyExpansion,
       isCalibrated: baselineCalibration.isCalibrated,
+      observedAboveLifetime: baselineCalibration.exceedsLifetime || activeCalibration.exceedsLifetime,
+      lifetimeValuePerCustomer: cohortFor(active)?.valuePerFtd ?? null,
     },
     scenarios: {
       baseline: baselineScenarios,

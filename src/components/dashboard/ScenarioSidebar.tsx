@@ -12,7 +12,6 @@ import {
   Rocket,
   Eye,
   Shield,
-  FlaskConical,
   Scale,
   Target,
 } from 'lucide-react';
@@ -21,11 +20,11 @@ import {
   calculateRoasBasedAllocation,
   calculateVisibilityAllocation,
   calculateConservativeAllocation,
-  calculateExperimentalAllocation,
   calculateParetoAllocation,
   calculateLowCpaAllocation,
 } from '@/lib/distribution-logic';
 import { optimizeBudget } from '@/lib/optimization-logic';
+import { applyChannelShares } from '@/lib/wizard-strategies';
 
 import { FolderOpen, RotateCcw, Save, SlidersHorizontal, Trash2 } from 'lucide-react';
 
@@ -47,7 +46,6 @@ export const ScenarioSidebar: React.FC<ScenarioSidebarProps> = ({
   const { format, toInput, fromDisplay } = useCurrency();
   // Use the modern store hooks
   const {
-    setAllocations,
     globalMultipliers,
     setGlobalMultipliers,
     rebalanceToTargets,
@@ -67,8 +65,9 @@ export const ScenarioSidebar: React.FC<ScenarioSidebarProps> = ({
     calculatorFn: (channels: ChannelWithMetrics[]) => Record<string, number>
   ) => {
     try {
-      const newAllocations = calculatorFn(channelsWithMetrics);
-      setAllocations(newAllocations);
+      // Shares are of the monthly budget; a fixed-fee channel takes its share as its fee
+      // (see applyChannelShares), otherwise the strategy would not reach it at all.
+      setChannels(applyChannelShares(channels, calculatorFn(channelsWithMetrics), totalBudget));
       toast.success(`Applied Strategy: ${strategyName}`, {
         description: 'Channel allocations have been recalculated based on live metrics.',
       });
@@ -232,36 +231,6 @@ export const ScenarioSidebar: React.FC<ScenarioSidebarProps> = ({
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5 leading-tight">
                   Protects Retainers & Fixed Fees
-                </div>
-              </div>
-            </div>
-          </Button>
-
-          <Button
-            variant="outline"
-            className="w-full justify-start text-left h-auto py-3 border-slate-700 hover:bg-amber-900/20 hover:text-amber-400 hover:border-amber-500/50 transition-all group"
-            onClick={() => handlePresetClick('Experimental', calculateExperimentalAllocation)}
-          >
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-amber-500/10 group-hover:bg-amber-500/20 text-amber-400 mt-0.5">
-                <FlaskConical className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-medium text-slate-200 group-hover:text-amber-400">
-                  Sandbox Mode
-                  <span
-                    className="ml-2 inline-flex h-4 w-4 items-center justify-center rounded-full border border-slate-600 text-[10px] text-slate-300"
-                    role="note"
-                    tabIndex={0}
-                    aria-label="Explain Sandbox Mode"
-                    data-tooltip-id="strategy-tooltip"
-                    data-tooltip-content="Sandbox Mode safely tests bold allocation ideas without manually editing each channel."
-                  >
-                    ?
-                  </span>
-                </div>
-                <div className="text-xs text-slate-500 mt-0.5 leading-tight">
-                  Boosts zero-spend channels
                 </div>
               </div>
             </div>

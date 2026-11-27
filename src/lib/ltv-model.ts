@@ -57,16 +57,24 @@ function toAnchors(observed: ObservedLtvPoints): Array<{ month: number; value: n
     .sort((a, b) => a.month - b.month);
 }
 
+/**
+ * Fits the 12-month curve to the observed cumulative values.
+ * `lifetimeCap` is the lifetime value of one customer when the plan declares one (iGaming): a
+ * customer cannot have earned more than that by any month, so the fitted curve is held at it and
+ * `exceedsLifetime` says the observed values asked for more.
+ */
 export function applyObservedCalibration(
   baselineCumulative: number[],
-  observed: ObservedLtvPoints
-): { cumulative: number[]; multiplier: number; isCalibrated: boolean } {
+  observed: ObservedLtvPoints,
+  lifetimeCap?: number
+): { cumulative: number[]; multiplier: number; isCalibrated: boolean; exceedsLifetime: boolean } {
   const anchors = toAnchors(observed);
   if (anchors.length === 0 || baselineCumulative.length === 0) {
     return {
       cumulative: baselineCumulative,
       multiplier: 1,
       isCalibrated: false,
+      exceedsLifetime: false,
     };
   }
 
@@ -110,12 +118,19 @@ export function applyObservedCalibration(
   }
 
   const baselineTerminal = Math.max(0.01, baselineCumulative[11]);
-  const multiplier = calibrated[11] / baselineTerminal;
+  const cap = typeof lifetimeCap === 'number' && Number.isFinite(lifetimeCap) && lifetimeCap > 0 ? lifetimeCap : null;
+  const fittedMultiplier = clamp(calibrated[11] / baselineTerminal, 0.25, 4);
+  // Scenarios and payback scale the lifetime value by the multiplier, so it is capped too:
+  // lifetime x multiplier must not pass the declared lifetime value.
+  const exceedsLifetime =
+    cap !== null && (calibrated.some((value) => value > cap + 1e-9) || fittedMultiplier > 1 + 1e-9);
+  const capped = cap === null ? calibrated : calibrated.map((value) => Math.min(value, cap));
 
   return {
-    cumulative: calibrated,
-    multiplier: clamp(multiplier, 0.25, 4),
+    cumulative: capped,
+    multiplier: cap === null ? fittedMultiplier : Math.min(1, fittedMultiplier),
     isCalibrated: true,
+    exceedsLifetime,
   };
 }
 
@@ -207,7 +222,7 @@ export function buildLtvCurve(
   const safeCpa = (plan.blendedCpa ?? 0) * (1 + (input.cpaShockPct ?? 0) / 100);
   const safeConversions = Math.max(0, plan.totalConversions);
   const baseline = baselineFor(input);
-  const calibrated = applyObservedCalibration(baseline.cumulative, input.observedLtv);
+  const calibrated = applyObservedCalibration(baseline.cumulative, input.observedLtv, input.cohort?.valuePerFtd);
 
   const points = Array.from({ length: 12 }, (_, idx) => {
     const month = idx + 1;
@@ -249,7 +264,7 @@ export function buildPlanScenarios(
   plan: PlanAggregate,
   input: LtvCurveInput & { observedLtv: ObservedLtvPoints; assumptions?: StressAssumptions }
 ): ScenarioEnvelopePoint[] {
-  const calibration = applyObservedCalibration(baselineFor(input).cumulative, input.observedLtv);
+  const calibration = applyObservedCalibration(baselineFor(input).cumulative, input.observedLtv, input.cohort?.valuePerFtd);
   return buildScenarioEnvelope({
     baseLtvPerUser: (plan.blendedCpa ?? 0) * Math.max(0, plan.blendedRoas) * calibration.multiplier,
     conversions: plan.totalConversions,

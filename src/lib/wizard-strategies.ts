@@ -1,5 +1,6 @@
 import { Shield, Zap, TrendingUp, Target, Scale, Lock, DollarSign, Crosshair, Users, Globe, Smartphone, Mail, PieChart } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { ChannelData } from '@/lib/media-plan/types';
 
 export interface StrategyDef {
     id: string;
@@ -115,3 +116,64 @@ export const UNREGULATED_STRATEGIES: Record<string, StrategyDef[]> = {
         }
     ]
 };
+
+// ========== APPLYING A STRATEGY ==========
+
+
+const isFixedFee = (c: ChannelData) => c.buyingModel === 'FLAT_FEE' || c.buyingModel === 'RETAINER';
+
+/**
+ * The plan's channels after a strategy gave each channel a share (%) of the monthly budget:
+ * - a variable channel takes it as its allocation;
+ * - a fixed-fee channel (retainer, flat fee) spends its fee whatever its allocation says, so its
+ *   fee becomes that share of the budget. Its estimated traffic moves with the fee (same cost per
+ *   visit), otherwise a bigger retainer would buy nothing more.
+ * Channels the strategy gives no share: variable ones go to 0%, fixed-fee ones keep their fee
+ * (a contract is not cancelled by picking a strategy).
+ */
+export function applyChannelShares(
+  channels: ChannelData[],
+  shares: Record<string, number | undefined>,
+  totalBudget: number
+): ChannelData[] {
+  return channels.map((c) => {
+    const sharePct = shares[c.id];
+    if (sharePct === undefined) return isFixedFee(c) ? c : { ...c, allocationPct: 0 };
+    if (!isFixedFee(c)) return { ...c, allocationPct: sharePct };
+
+    const oldFee = c.typeConfig.price;
+    const fee = Math.round((sharePct / 100) * totalBudget);
+    const traffic = c.typeConfig.baselineMetrics.trafficPerUnit;
+    return {
+      ...c,
+      allocationPct: sharePct,
+      typeConfig: {
+        ...c.typeConfig,
+        price: fee,
+        baselineMetrics: {
+          ...c.typeConfig.baselineMetrics,
+          ...(typeof traffic === 'number' && oldFee > 0 ? { trafficPerUnit: (traffic * fee) / oldFee } : {}),
+        },
+      },
+    };
+  });
+}
+
+/**
+ * A Budget Wizard strategy gives each category a share of the monthly budget, split evenly between
+ * that category's channels; see applyChannelShares for what a share does to a channel.
+ */
+export function applyCategoryStrategy(
+  channels: ChannelData[],
+  distribution: Record<string, number>,
+  totalBudget: number
+): ChannelData[] {
+  const perCategory = new Map<string, number>();
+  channels.forEach((c) => perCategory.set(c.category, (perCategory.get(c.category) ?? 0) + 1));
+  const shares: Record<string, number | undefined> = {};
+  channels.forEach((c) => {
+    const categoryShare = distribution[c.category];
+    if (categoryShare !== undefined) shares[c.id] = categoryShare / (perCategory.get(c.category) ?? 1);
+  });
+  return applyChannelShares(channels, shares, totalBudget);
+}

@@ -82,6 +82,13 @@ export interface WhatIfCustomerValue {
   monthlyExpansion: number;
   /** True when the curve is fitted to the observed value points. */
   isCalibrated: boolean;
+  /**
+   * True when the observed values ask for more than the plan's lifetime value per customer: the
+   * curve is then held at the lifetime value. Always false for engines without a lifetime value.
+   */
+  observedAboveLifetime?: boolean;
+  /** The lifetime value per customer the curve is held at; null when the plan declares none. */
+  lifetimeValuePerCustomer?: number | null;
 }
 
 export interface WhatIfScenarios {

@@ -66,6 +66,18 @@ describe('PlanCanvas', () => {
     expect(useMediaPlanStore.getState().totalBudget).toBe(48000);
   });
 
+  it.each([-20, -10, 10, 20, 50])('budget step %i%%: budget, spend and conversions all move the same way', async (pct) => {
+    const el = await render();
+    const before = computePlanResult(useMediaPlanStore.getState()).totals;
+    const label = pct > 0 ? `+${pct}%` : `${pct}%`;
+    await click([...el.querySelectorAll('button')].find((b) => b.textContent === label)!);
+    const budget = useMediaPlanStore.getState().totalBudget;
+    const after = computePlanResult(useMediaPlanStore.getState()).totals;
+    expect(budget).toBe(Math.round((40000 * (1 + pct / 100)) / 500) * 500);
+    expect(Math.sign(after.totalSpend - before.totalSpend)).toBe(Math.sign(pct));
+    expect(Math.sign(after.totalConversions - before.totalConversions)).toBe(Math.sign(pct));
+  });
+
   it('links to the Channels tab for prices and funnel rates', async () => {
     const open = vi.fn();
     const el = await render(open);

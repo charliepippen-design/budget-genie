@@ -19,6 +19,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { SELECTABLE_PATTERNS } from '@/lib/multi-month/defaults';
 import {
     useMultiMonthStore,
     ProgressionPattern,
@@ -35,6 +36,9 @@ const PATTERN_INFO: Record<ProgressionPattern, { icon: React.ReactNode; label: s
     flat: { icon: <Minus className="h-4 w-4" />, label: 'Flat (Constant)', description: 'Same budget every month' },
     custom: { icon: <LayoutGrid className="h-4 w-4" />, label: 'Custom Curve', description: 'Manual month multipliers' },
 };
+
+const shownPattern = (pattern: ProgressionPattern): ProgressionPattern =>
+    SELECTABLE_PATTERNS.includes(pattern) ? pattern : 'flat';
 
 export function ProgressionPatternSelector() {
     const {
@@ -59,9 +63,9 @@ export function ProgressionPatternSelector() {
                     </Button>
                 </div>
 
-                <div className="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-2">
+                <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2">
                     <TooltipProvider>
-                        {(Object.keys(PATTERN_INFO) as ProgressionPattern[]).map((pattern) => {
+                        {SELECTABLE_PATTERNS.map((pattern) => {
                             const info = PATTERN_INFO[pattern];
                             return (
                                 <Tooltip key={pattern}>
@@ -73,7 +77,7 @@ export function ProgressionPatternSelector() {
                                             }}
                                             className={cn(
                                                 "flex flex-col items-center gap-1 p-2 rounded-lg border transition-all",
-                                                progressionPattern === pattern
+                                                shownPattern(progressionPattern) === pattern
                                                     ? "border-primary bg-primary/10 text-primary"
                                                     : "border-border bg-background hover:bg-muted/50 text-muted-foreground hover:text-foreground"
                                             )}

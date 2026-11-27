@@ -309,32 +309,36 @@ export function LtvForecastPanel() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3">
-                <label
-                  htmlFor="decay-curve-architecture"
-                  className={cn(
-                    'text-xs font-semibold',
-                    isDark ? 'text-slate-300' : 'text-slate-700'
-                  )}
-                >
-                  Decay Curve Architecture
-                </label>
-                <select
-                  id="decay-curve-architecture"
-                  value={decayCurve}
-                  onChange={(event) => setDecayCurve(event.target.value as DecayCurveArchitecture)}
-                  className={cn(
-                    'h-9 rounded-md border px-3 text-xs font-medium',
-                    isDark
-                      ? 'border-slate-700 bg-slate-900 text-slate-100'
-                      : 'border-slate-300 bg-white text-slate-900'
-                  )}
-                >
-                  <option value="standard-linear">Standard Linear Churn</option>
-                  <option value="front-loaded-dropoff">Front-Loaded Dropoff</option>
-                  <option value="stable-long-term-retention">Stable Long-Term Retention</option>
-                </select>
-              </div>
+              {/* iGaming plans have one retention curve, so a "decay architecture" could only speed churn
+                  up or down: exactly what the churn stress slider below does. Shown where it shapes the curve. */}
+              {churnIsRelative ? null : (
+                <div className="flex items-center justify-between gap-3">
+                  <label
+                    htmlFor="decay-curve-architecture"
+                    className={cn(
+                      'text-xs font-semibold',
+                      isDark ? 'text-slate-300' : 'text-slate-700'
+                    )}
+                  >
+                    Decay Curve Architecture
+                  </label>
+                  <select
+                    id="decay-curve-architecture"
+                    value={decayCurve}
+                    onChange={(event) => setDecayCurve(event.target.value as DecayCurveArchitecture)}
+                    className={cn(
+                      'h-9 rounded-md border px-3 text-xs font-medium',
+                      isDark
+                        ? 'border-slate-700 bg-slate-900 text-slate-100'
+                        : 'border-slate-300 bg-white text-slate-900'
+                    )}
+                  >
+                    <option value="standard-linear">Standard Linear Churn</option>
+                    <option value="front-loaded-dropoff">Front-Loaded Dropoff</option>
+                    <option value="stable-long-term-retention">Stable Long-Term Retention</option>
+                  </select>
+                </div>
+              )}
 
               <div className="rounded-lg border border-slate-700/60 bg-slate-900/35 p-3">
                 <div className="mb-2 flex items-center justify-between gap-2">
@@ -403,6 +407,16 @@ export function LtvForecastPanel() {
                     />
                   </label>
                 </div>
+                {whatIf.customerValue.observedAboveLifetime ? (
+                  <p role="alert" data-testid="observed-above-lifetime" className="mt-2 text-xs text-amber-400">
+                    These observed values add up to more than the lifetime value of one customer
+                    {typeof whatIf.customerValue.lifetimeValuePerCustomer === 'number'
+                      ? ` (${formatCurrency(whatIf.customerValue.lifetimeValuePerCustomer)})`
+                      : ''}
+                    . A cohort cannot earn more than its lifetime total, so the curve is held at that
+                    value. If your customers are worth more, raise the lifetime value in Assumptions.
+                  </p>
+                ) : null}
               </div>
 
               <p className="sr-only" aria-live="polite">

@@ -1,4 +1,4 @@
-import type { ChannelMonthConfig, GlobalPlanSettings, OptimizationConstraints } from './types';
+import type { ChannelMonthConfig, GlobalPlanSettings, OptimizationConstraints, ProgressionPattern } from './types';
 
 // ========== DEFAULT DATA ==========
 
@@ -180,3 +180,18 @@ export const DEFAULT_CONSTRAINTS: OptimizationConstraints = {
   minRoasTarget: null,
   channelConstraints: {},
 };
+
+/**
+ * The curves offered. 'linear' and 'custom' are not: both spread the budget exactly like 'flat'
+ * (the engine has no formula of their own for them), so they were two more buttons for the same
+ * result. Timelines saved with one of them keep working and show as Flat.
+ */
+export const SELECTABLE_PATTERNS: ProgressionPattern[] = [
+  'flat',
+  'exponential',
+  'u-shaped',
+  'inverse-u',
+  'seasonal',
+  'step',
+  'aggressive-launch',
+];
