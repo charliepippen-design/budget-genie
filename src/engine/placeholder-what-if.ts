@@ -139,7 +139,9 @@ export function computePlaceholderWhatIf(
     customerValue: {
       curve: curve.points,
       paybackMonth: curve.paybackMonth,
-      monthlyChurn: assumptions.churnRate,
+      // iGaming: the churn the cohort curve really runs on, 1 - the (stressed) retention rate, so it
+      // follows the retention set in Assumptions. Other industries apply the slider as a rate.
+      monthlyChurn: stressed ? 1 - stressed.retentionRate : assumptions.churnRate,
       monthlyExpansion: curve.monthlyExpansion,
       isCalibrated: baselineCalibration.isCalibrated,
     },

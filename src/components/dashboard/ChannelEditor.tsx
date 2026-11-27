@@ -47,7 +47,7 @@ interface ChannelEditorProps {
 
 export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
   const { setChannelType, updateChannelConfigField } = useMediaPlanStore();
-  const { format: formatCurrency, symbol } = useCurrency();
+  const { format: formatCurrency, symbol, toInput, fromDisplay } = useCurrency();
   const { theme } = useTheme();
   const vc = useVerticalConfig();
   const [isOpen, setIsOpen] = useState(false);
@@ -69,6 +69,7 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
   const row = useChannelsWithMetrics().find((c) => c.id === channel.id);
   const previewMetrics = {
     spend: row?.metrics.spend ?? 0,
+    unspent: row?.metrics.unspent ?? 0,
     ftds: row?.metrics.conversions ?? 0,
     cpa: row?.metrics.cpa ?? null,
     roas: row?.metrics.roas ?? 0,
@@ -90,7 +91,8 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
     setChannelType(channel.id, family, newModel);
   };
 
-  const updatePrice = (val: number) => updateChannelConfigField(channel.id, 'price', val);
+  // Every price is an amount of money: typed in the selected currency, stored in the base currency.
+  const updatePrice = (val: number) => updateChannelConfigField(channel.id, 'price', fromDisplay(val));
   const updateSecondaryPrice = (val: number) =>
     updateChannelConfigField(channel.id, 'secondaryPrice', val);
   const updateBaselineMetric = (field: keyof typeof config.baselineMetrics, val: number) => {
@@ -128,7 +130,7 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
           >
             <PremiumSlider
               label="CPM Price"
-              value={config.price ?? 5}
+              value={toInput(config.price ?? 5)}
               onChange={updatePrice}
               min={0.01}
               max={100000}
@@ -175,7 +177,7 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
           >
             <PremiumSlider
               label="CPC Price"
-              value={config.price ?? 0.5}
+              value={toInput(config.price ?? 0.5)}
               onChange={updatePrice}
               min={0.01}
               max={100000}
@@ -211,7 +213,7 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
           >
             <PremiumSlider
               label="Target CPA"
-              value={config.price ?? 50}
+              value={toInput(config.price ?? 50)}
               onChange={updatePrice}
               min={0.01}
               max={100000}
@@ -260,7 +262,7 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
           >
             <PremiumSlider
               label="Base CPA"
-              value={config.price ?? 20}
+              value={toInput(config.price ?? 20)}
               onChange={updatePrice}
               min={0.01}
               max={100000}
@@ -296,7 +298,7 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
           >
             <PremiumSlider
               label="Monthly Cost"
-              value={config.price ?? 1000}
+              value={toInput(config.price ?? 1000)}
               onChange={updatePrice}
               min={100}
               max={50000}
@@ -327,24 +329,6 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
               suffix="%"
               isDark={isDark}
             />
-            <SaturationToggle
-              enabled={saturationEnabled}
-              onToggle={handleSaturationToggle}
-              isDark={isDark}
-            />
-            {saturationEnabled ? (
-              <PremiumSlider
-                label="Saturation Ceiling"
-                value={config.baselineMetrics.saturationCeiling ?? defaultSaturationCeiling}
-                onChange={(v) => updateBaselineMetric('saturationCeiling', v)}
-                min={0}
-                max={1000000}
-                step={100}
-                icon={<Zap className="h-4 w-4" />}
-                prefix={symbol}
-                isDark={isDark}
-              />
-            ) : null}
           </motion.div>
         );
 
@@ -502,12 +486,48 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
                       'props' in variableInputs
                         ? variableInputs
                         : variableInputs}
+                      {/* A CPA deal can carry a monthly volume cap; empty means no cap. */}
+                      {buyingModel === 'CPA' ? (
+                        <div className="mt-4">
+                          <OptionalNumberField
+                            label={`Max ${vc.terms.conversion} per month`}
+                            hint={`Optional. Budget beyond this many ${vc.terms.conversionPlural} at the contract CPA is left unspent.`}
+                            placeholder="No cap"
+                            value={config.baselineMetrics.maxConversions}
+                            onChange={(v) => updateChannelConfigField(channel.id, 'baselineMetrics', { maxConversions: v })}
+                            isDark={isDark}
+                          />
+                        </div>
+                      ) : null}
+                      {/* Diminishing returns: every model except CPA, whose price per conversion is fixed by contract. */}
+                      {buyingModel !== 'CPA' ? (
+                        <div className="mt-4 space-y-4">
+                          <SaturationToggle
+                            enabled={saturationEnabled}
+                            onToggle={handleSaturationToggle}
+                            isDark={isDark}
+                          />
+                          {saturationEnabled ? (
+                            <PremiumSlider
+                              label="Saturation Ceiling"
+                              value={toInput(config.baselineMetrics.saturationCeiling ?? defaultSaturationCeiling)}
+                              onChange={(v) => updateBaselineMetric('saturationCeiling', fromDisplay(v))}
+                              min={0}
+                              max={1000000}
+                              step={100}
+                              icon={<Zap className="h-4 w-4" />}
+                              prefix={symbol}
+                              isDark={isDark}
+                            />
+                          ) : null}
+                        </div>
+                      ) : null}
                       {/* Every buying model: what one conversion of this channel is worth over its lifetime. */}
                       <div className="mt-4">
                         <PremiumSlider
                           label={valuePerConversionLabel}
-                          value={config.baselineMetrics.aov ?? fallbackValue}
-                          onChange={(v) => updateBaselineMetric('aov', v)}
+                          value={toInput(config.baselineMetrics.aov ?? fallbackValue)}
+                          onChange={(v) => updateBaselineMetric('aov', fromDisplay(v))}
                           min={0}
                           max={1000000}
                           step={5}
@@ -534,7 +554,11 @@ export function ChannelEditor({ channel, trigger }: ChannelEditorProps) {
                   <div className="mt-4 grid grid-cols-2 gap-3">
                     <YieldMetricCard
                       label="Spend"
-                      value={formatCurrency(previewMetrics.spend)}
+                      value={
+                        previewMetrics.unspent > 0
+                          ? `${formatCurrency(previewMetrics.spend)} (${formatCurrency(previewMetrics.unspent)} not spent)`
+                          : formatCurrency(previewMetrics.spend)
+                      }
                       icon={<Wallet className="h-4 w-4" />}
                       color="from-blue-500 to-cyan-500"
                       isDark={isDark}
@@ -912,6 +936,54 @@ function PremiumSelect({
 // ============================================================================
 // SATURATION TOGGLE
 // ============================================================================
+
+/** A number the user may leave empty (empty = undefined). */
+function OptionalNumberField({
+  label,
+  hint,
+  placeholder,
+  value,
+  onChange,
+  isDark = true,
+}: {
+  label: string;
+  hint: string;
+  placeholder: string;
+  value: number | undefined;
+  onChange: (v: number | undefined) => void;
+  isDark?: boolean;
+}) {
+  const id = useId();
+  return (
+    <div
+      className={cn(
+        'rounded-xl border px-4 py-3',
+        isDark ? 'border-slate-700/50 bg-slate-900/40' : 'border-slate-200/50 bg-slate-50/40'
+      )}
+    >
+      <label htmlFor={id} className={cn('text-sm font-medium', isDark ? 'text-slate-200' : 'text-slate-900')}>
+        {label}
+      </label>
+      <input
+        id={id}
+        type="number"
+        min={0}
+        step={1}
+        placeholder={placeholder}
+        value={value && value > 0 ? value : ''}
+        onChange={(e) => {
+          const next = parseFloat(e.target.value);
+          onChange(Number.isFinite(next) && next > 0 ? next : undefined);
+        }}
+        className={cn(
+          'mt-2 h-9 w-full rounded-md border px-3 font-mono text-sm',
+          isDark ? 'border-slate-700 bg-slate-950 text-slate-100' : 'border-slate-300 bg-white text-slate-900'
+        )}
+      />
+      <p className={cn('mt-1 text-xs', isDark ? 'text-slate-500' : 'text-slate-600')}>{hint}</p>
+    </div>
+  );
+}
 
 function SaturationToggle({
   enabled,

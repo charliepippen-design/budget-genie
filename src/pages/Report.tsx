@@ -65,7 +65,7 @@ const ReportContent = () => {
       activeGeos: s.activeGeos,
     }))
   );
-  const { format, code, symbol } = useCurrency();
+  const { format, code, symbol, rate } = useCurrency();
 
   const {
     active,
@@ -111,6 +111,7 @@ const ReportContent = () => {
     vertical: vc.vertical,
     geos: activeGeos,
     currency: code,
+    currencyRate: rate,
   });
 
   const { theme, cycleTheme } = useTheme();

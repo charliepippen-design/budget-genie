@@ -22,6 +22,8 @@ export interface ReportNarratorInput {
   vertical: string | null;
   geos: string[];
   currency?: string; // ISO code the user plans in
+  /** Units of `currency` per unit of the stored (EUR) amounts; 1 when omitted. */
+  currencyRate?: number;
   /** Engine verdict on whether the plan makes or loses money (from `EngineResult.economics`). */
   profitability?: {
     losesMoney: boolean;
@@ -78,7 +80,8 @@ export type ReportNarrative = z.infer<typeof NarrativeSchema>;
 
 function buildPrompt(input: ReportNarratorInput): string {
   const code = (input.currency && input.currency in CURRENCIES ? input.currency : 'EUR') as CurrencyCode;
-  const $ = (n: number) => formatMoney(n, code);
+  const fx = input.currencyRate && Number.isFinite(input.currencyRate) && input.currencyRate > 0 ? input.currencyRate : 1;
+  const $ = (n: number) => formatMoney(n * fx, code);
 
   const p = input.profitability;
   const profitLines = p

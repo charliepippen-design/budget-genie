@@ -1,3 +1,4 @@
+import { BASE_CURRENCY, readStoredCurrency } from '@/contexts/CurrencyContext';
 import { LIFETIME_ROAS_LABEL, MONTH1_ROAS_LABEL } from '@/lib/roas-pair';
 // jspdf, jspdf-autotable and exceljs are large (~1.5 MB minified together), so they are
 // loaded on demand inside the export functions instead of shipping with the dashboard.
@@ -50,6 +51,20 @@ function safeFamilyName(family?: string): string {
 function safeBuyingModelName(buyingModel?: string): string {
   if (!buyingModel) return 'CPM';
   return BUYING_MODEL_INFO[buyingModel as keyof typeof BUYING_MODEL_INFO]?.name || buyingModel;
+}
+
+/**
+ * A stored (base-currency) amount in the currency the user selected, for cells written as plain
+ * numbers. Text cells go through `formatCurrency`, which converts on its own.
+ */
+function money(value: number): number {
+  return value * readStoredCurrency().rate;
+}
+
+/** "USD (1 EUR = 1.08 USD)" or "EUR": which currency the amounts of an export are in. */
+function currencyNote(): string {
+  const { code, eurToUsd } = readStoredCurrency();
+  return code === BASE_CURRENCY ? code : `${code} (1 ${BASE_CURRENCY} = ${eurToUsd} ${code})`;
 }
 
 function safeNumber(value: number | null | undefined, fallback = 0): number {
@@ -296,12 +311,12 @@ export function buildCsvContent(
       safeBuyingModelName(ch.buyingModel),
       ch.category || 'other',
       safeNumber(ch.allocationPct).toFixed(2),
-      spend.toFixed(2),
+      money(spend).toFixed(2),
       Math.round(impressions).toString(),
       Math.round(clicks).toString(),
       Math.round(conversions).toString(),
-      cpa ? cpa.toFixed(2) : 'N/A',
-      revenue.toFixed(2),
+      cpa ? money(cpa).toFixed(2) : 'N/A',
+      money(revenue).toFixed(2),
       roas.toFixed(2),
     ];
   });
@@ -316,8 +331,8 @@ export function buildCsvContent(
     ...scenarioOutputs.map((scenario) =>
       [
         scenario.scenario,
-        scenario.projectedLtvPerUser.toFixed(4),
-        scenario.projectedCohortValue.toFixed(4),
+        money(scenario.projectedLtvPerUser).toFixed(4),
+        money(scenario.projectedCohortValue).toFixed(4),
         scenario.ltvToCac === null ? 'n/a' : scenario.ltvToCac.toFixed(4),
       ]
         .map((cell) => `"${cell}"`)
@@ -329,8 +344,8 @@ export function buildCsvContent(
           'Sandbox Summary',
           `"Enabled","${sandboxSnapshot.enabled ? 'Yes' : 'No'}"`,
           `"Insight","${sandboxSnapshot.summaryText}"`,
-          `"Baseline Spend","${sandboxSnapshot.baselineMetrics.totalSpend.toFixed(2)}"`,
-          `"Adjusted Spend","${sandboxSnapshot.adjustedMetrics.totalSpend.toFixed(2)}"`,
+          `"Baseline Spend","${money(sandboxSnapshot.baselineMetrics.totalSpend).toFixed(2)}"`,
+          `"Adjusted Spend","${money(sandboxSnapshot.adjustedMetrics.totalSpend).toFixed(2)}"`,
           `"Baseline ROI %","${sandboxSnapshot.baselineMetrics.roiPct.toFixed(2)}"`,
           `"Adjusted ROI %","${sandboxSnapshot.adjustedMetrics.roiPct.toFixed(2)}"`,
           '',
@@ -340,10 +355,10 @@ export function buildCsvContent(
             [
               channel.channelName,
               channel.group,
-              channel.baselineSpend.toFixed(4),
-              channel.adjustedSpend.toFixed(4),
-              channel.baselineCpa.toFixed(4),
-              channel.adjustedCpa.toFixed(4),
+              money(channel.baselineSpend).toFixed(4),
+              money(channel.adjustedSpend).toFixed(4),
+              money(channel.baselineCpa).toFixed(4),
+              money(channel.adjustedCpa).toFixed(4),
               channel.baselineRoas.toFixed(4),
               channel.adjustedRoas.toFixed(4),
               channel.churnPct.toFixed(2),
@@ -357,8 +372,8 @@ export function buildCsvContent(
           ...sandboxSnapshot.scenarioComparisons.map((scenario) =>
             [
               scenario.scenario,
-              scenario.baselineProjectedCohortValue.toFixed(4),
-              scenario.adjustedProjectedCohortValue.toFixed(4),
+              money(scenario.baselineProjectedCohortValue).toFixed(4),
+              money(scenario.adjustedProjectedCohortValue).toFixed(4),
               scenario.baselineLtvToCac === null ? 'n/a' : scenario.baselineLtvToCac.toFixed(4),
               scenario.adjustedLtvToCac === null ? 'n/a' : scenario.adjustedLtvToCac.toFixed(4),
               scenario.baselineRoiPct.toFixed(4),
@@ -379,6 +394,7 @@ export function buildCsvContent(
     ),
     '',
     'Summary',
+    `"Currency","${currencyNote()}"`,
     `"Total Budget","${formatCurrency(totalBudget)}"`,
     `"Blended CPA","${blendedMetrics.blendedCpa ? formatCurrency(blendedMetrics.blendedCpa) : 'N/A'}"`,
     `"Total FTDs","${Math.round(safeNumber(blendedMetrics.totalConversions))}"`,
@@ -427,12 +443,12 @@ export async function exportToExcel(
         Family: safeFamilyName(ch.family),
         BuyingModel: safeBuyingModelName(ch.buyingModel),
         AllocationPct: safeNumber(result.channelInsights[ch.id]?.spendSharePct) / 100,
-        Spend: Number(safeNumber(ch.metrics.spend).toFixed(4)),
+        Spend: Number(money(safeNumber(ch.metrics.spend)).toFixed(4)),
         Impressions: Math.round(safeNumber(ch.metrics.impressions)),
         Clicks: Math.round(safeNumber(ch.metrics.clicks)),
         Conversions: Number(safeNumber(ch.metrics.conversions).toFixed(2)),
-        CPA: ch.metrics.cpa != null ? Number(ch.metrics.cpa.toFixed(4)) : 'N/A',
-        Revenue: Number(safeNumber(ch.metrics.revenue).toFixed(4)),
+        CPA: ch.metrics.cpa != null ? Number(money(ch.metrics.cpa).toFixed(4)) : 'N/A',
+        Revenue: Number(money(safeNumber(ch.metrics.revenue)).toFixed(4)),
         ROAS: Number(safeNumber(ch.metrics.roas).toFixed(4)),
       });
     });
@@ -449,8 +465,8 @@ export async function exportToExcel(
     scenarios.forEach((s) => {
       scen.addRow({
         Scenario: s.scenario,
-        LtvPerUser: Number(s.projectedLtvPerUser.toFixed(4)),
-        CohortValue: Number(s.projectedCohortValue.toFixed(4)),
+        LtvPerUser: Number(money(s.projectedLtvPerUser).toFixed(4)),
+        CohortValue: Number(money(s.projectedCohortValue).toFixed(4)),
         LtvToCac: s.ltvToCac === null ? null : Number(s.ltvToCac.toFixed(4)),
       });
     });
@@ -475,10 +491,11 @@ export async function exportToExcel(
     ];
     summ.getRow(1).font = { bold: true };
     summ.addRows([
-      { Metric: 'Total Budget', Value: Number(safeNumber(totalBudget).toFixed(4)) },
-      { Metric: 'Blended CPA', Value: blendedMetrics.blendedCpa ? Number(blendedMetrics.blendedCpa.toFixed(4)) : 'N/A' },
+      { Metric: 'Currency', Value: currencyNote() },
+      { Metric: 'Total Budget', Value: Number(money(safeNumber(totalBudget)).toFixed(4)) },
+      { Metric: 'Blended CPA', Value: blendedMetrics.blendedCpa ? Number(money(blendedMetrics.blendedCpa).toFixed(4)) : 'N/A' },
       { Metric: 'Total Conversions', Value: Number(safeNumber(blendedMetrics.totalConversions).toFixed(2)) },
-      { Metric: 'Projected Revenue', Value: Number(safeNumber(blendedMetrics.projectedRevenue).toFixed(4)) },
+      { Metric: 'Projected Revenue', Value: Number(money(safeNumber(blendedMetrics.projectedRevenue)).toFixed(4)) },
       { Metric: LIFETIME_ROAS_LABEL, Value: Number(safeNumber(blendedMetrics.blendedRoas).toFixed(4)) },
       {
         Metric: MONTH1_ROAS_LABEL,
@@ -494,8 +511,8 @@ export async function exportToExcel(
       sbSumm.addRows([
         { Metric: 'Sandbox Enabled', Value: sandboxSnapshot.enabled ? 'Yes' : 'No' },
         { Metric: 'Insight', Value: sandboxSnapshot.summaryText },
-        { Metric: 'Baseline Spend', Value: Number(sandboxSnapshot.baselineMetrics.totalSpend.toFixed(4)) },
-        { Metric: 'Adjusted Spend', Value: Number(sandboxSnapshot.adjustedMetrics.totalSpend.toFixed(4)) },
+        { Metric: 'Baseline Spend', Value: Number(money(sandboxSnapshot.baselineMetrics.totalSpend).toFixed(4)) },
+        { Metric: 'Adjusted Spend', Value: Number(money(sandboxSnapshot.adjustedMetrics.totalSpend).toFixed(4)) },
         { Metric: 'Baseline ROI %', Value: Number(sandboxSnapshot.baselineMetrics.roiPct.toFixed(4)) },
         { Metric: 'Adjusted ROI %', Value: Number(sandboxSnapshot.adjustedMetrics.roiPct.toFixed(4)) },
       ]);
@@ -512,8 +529,8 @@ export async function exportToExcel(
       sandboxSnapshot.channelComparisons.forEach((c) => {
         sbCh.addRow({
           Channel: c.channelName, Group: c.group,
-          BaselineSpend: Number(c.baselineSpend.toFixed(4)), AdjustedSpend: Number(c.adjustedSpend.toFixed(4)),
-          BaselineCpa: Number(c.baselineCpa.toFixed(4)), AdjustedCpa: Number(c.adjustedCpa.toFixed(4)),
+          BaselineSpend: Number(money(c.baselineSpend).toFixed(4)), AdjustedSpend: Number(money(c.adjustedSpend).toFixed(4)),
+          BaselineCpa: Number(money(c.baselineCpa).toFixed(4)), AdjustedCpa: Number(money(c.adjustedCpa).toFixed(4)),
           BaselineRoas: Number(c.baselineRoas.toFixed(4)), AdjustedRoas: Number(c.adjustedRoas.toFixed(4)),
           ChurnPct: Number(c.churnPct.toFixed(4)),
         });
@@ -530,8 +547,8 @@ export async function exportToExcel(
       sandboxSnapshot.scenarioComparisons.forEach((s) => {
         sbSc.addRow({
           Scenario: s.scenario,
-          BaselineCohort: Number(s.baselineProjectedCohortValue.toFixed(4)),
-          AdjustedCohort: Number(s.adjustedProjectedCohortValue.toFixed(4)),
+          BaselineCohort: Number(money(s.baselineProjectedCohortValue).toFixed(4)),
+          AdjustedCohort: Number(money(s.adjustedProjectedCohortValue).toFixed(4)),
           BaselineLtv: s.baselineLtvToCac === null ? null : Number(s.baselineLtvToCac.toFixed(4)),
           AdjustedLtv: s.adjustedLtvToCac === null ? null : Number(s.adjustedLtvToCac.toFixed(4)),
           BaselineRoi: Number(s.baselineRoiPct.toFixed(4)),
@@ -573,6 +590,8 @@ interface EnterpriseExportPayload {
   event_name: string;
   generated_at: string;
   plan_name: string;
+  /** Currency of every amount in the payload. */
+  currency: string;
   total_budget: number;
   target_cpa: number | null;
   target_roas: number | null;
@@ -599,8 +618,9 @@ export function exportEnterpriseConfigJson(
     event_name: 'media_plan_configuration_ready',
     generated_at: new Date().toISOString(),
     plan_name: planName,
-    total_budget: Number(totalBudget.toFixed(2)),
-    target_cpa: globalMultipliers.cpaTarget ?? null,
+    currency: readStoredCurrency().code,
+    total_budget: Number(money(totalBudget).toFixed(2)),
+    target_cpa: globalMultipliers.cpaTarget ? Number(money(globalMultipliers.cpaTarget).toFixed(2)) : null,
     target_roas: globalMultipliers.roasTarget ?? null,
     campaign_allocation: result.channels.map((channel) => ({
       channel_id: channel.id,
@@ -608,8 +628,8 @@ export function exportEnterpriseConfigJson(
       category: channel.category,
       buying_model: safeBuyingModelName(channel.buyingModel),
       allocation_pct: Number(channel.allocationPct.toFixed(4)),
-      planned_budget: Number(channel.metrics.spend.toFixed(2)),
-      projected_revenue: Number(channel.metrics.revenue.toFixed(2)),
+      planned_budget: Number(money(channel.metrics.spend).toFixed(2)),
+      projected_revenue: Number(money(channel.metrics.revenue).toFixed(2)),
       projected_roas: Number(channel.metrics.roas.toFixed(4)),
       locked: channel.locked,
     })),

@@ -14,7 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { ConfirmDialog, type ConfirmRequest } from '@/components/common/ConfirmDialog';
-import { useCurrency } from '@/contexts/CurrencyContext';
+import { formatMoney, useCurrency } from '@/contexts/CurrencyContext';
 import { useMediaPlanStore } from '@/hooks/use-media-plan-store';
 import { BRAND_NAME } from '@/lib/brand';
 import { getOnboardingMarkets } from '@/lib/geo-market-data';
@@ -93,7 +93,10 @@ function FieldLabel({ htmlFor, id, children, ai, hint }: {
 }
 
 export const QuickStart = () => {
-  const { format, symbol, code } = useCurrency();
+  const { format, symbol, code, fromDisplay } = useCurrency();
+  // Budget and target cost are typed in the selected currency and converted to the stored currency
+  // for the plan. `typed` formats an amount of the form as it is; `format` is for engine figures.
+  const typed = (value: number, compact = false) => formatMoney(value, code, compact);
   const navigate = useNavigate();
   const hasExistingPlan = useMediaPlanStore((state) => state.hasCompletedOnboarding);
   const ids = useId();
@@ -150,12 +153,22 @@ export const QuickStart = () => {
     setAi({ kind: 'filled', fields: result.filled, skippedMarkets: result.skippedMarkets });
   };
 
-  const brief = useMemo(() => quickStartBrief(form), [form]);
+  const brief = useMemo(() => {
+    // The form is validated on the figures as typed; the plan is built on the stored currency.
+    const typedBrief = quickStartBrief(form);
+    if (!typedBrief) return null;
+    return {
+      ...typedBrief,
+      monthlyBudget: fromDisplay(typedBrief.monthlyBudget ?? 0),
+      targetCpa: typedBrief.targetCpa ? fromDisplay(typedBrief.targetCpa) : null,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fromDisplay changes only with the currency
+  }, [form, code]);
   const plan = useMemo(() => (brief ? generatePlan(brief) : null), [brief]);
   const preview = useMemo(() => (plan ? previewPlan(plan) : null), [plan]);
   const funnel = industryFunnel(form.industry);
 
-  const budgetRange = `${format(WIZARD_MIN_BUDGET)} to ${format(WIZARD_MAX_BUDGET)}`;
+  const budgetRange = `${typed(WIZARD_MIN_BUDGET)} to ${typed(WIZARD_MAX_BUDGET)}`;
   const budgetInvalid = form.budget !== '' && !isValidBudget(form.budget);
   const missing = [
     form.industry ? null : 'pick an industry',
@@ -172,10 +185,10 @@ export const QuickStart = () => {
     applyOnboardingPlan({
       vertical: industryToVertical(form.industry),
       subvertical: null,
-      budget: form.budget,
+      budget: fromDisplay(form.budget),
       geos: form.markets,
       generatedPlan: plan,
-      knownCpa: parseTargetCpa(form.targetCpa),
+      knownCpa: brief?.targetCpa ?? undefined,
     });
     // A half-finished guided run must not resume after a plan was built here.
     useOnboardingDraftStore.getState().reset();
@@ -369,11 +382,11 @@ export const QuickStart = () => {
                       key={amount}
                       type="button"
                       aria-pressed={form.budget === amount}
-                      aria-label={`Set budget to ${format(amount)}`}
+                      aria-label={`Set budget to ${typed(amount)}`}
                       onClick={() => update('budget', { budget: amount })}
                       className={`min-h-0 rounded-full px-2 py-1 text-xs font-medium ${optionClass(form.budget === amount)}`}
                     >
-                      {format(amount, true).replace('.0K', 'k')}
+                      {typed(amount, true).replace('.0K', 'k')}
                     </button>
                   ))}
                 </div>

@@ -64,12 +64,12 @@ export function DashboardHeader({
   const vc = useVerticalConfig();
   const userStatus = useMediaPlanStore((state) => state.userStatus);
   const brief = useMediaPlanStore((state) => state.brief);
-  const { format, code: currencyCode } = useCurrency();
+  const { format, code: currencyCode, rate: currencyRate } = useCurrency();
   const [isSharing, setIsSharing] = useState(false);
   const shareLink = async () => {
     if (isSharing) return;
     setIsSharing(true);
-    await shareCurrentPlan(useMediaPlanStore.getState(), currencyCode);
+    await shareCurrentPlan(useMediaPlanStore.getState(), currencyCode, currencyRate);
     setIsSharing(false);
   };
   const { theme, cycleTheme } = useTheme();

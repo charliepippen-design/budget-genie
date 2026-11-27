@@ -81,6 +81,12 @@ const PLAN_MULTIPLIERS: GlobalMultipliers = {
 const MAX_FIXED_SHARE = 0.4;
 
 const isFixedModel = (t: ChannelTemplate) => t.buyingModel === 'FLAT_FEE' || t.buyingModel === 'RETAINER';
+/**
+ * Spend above which the generator stops adding budget to a channel. A CPA deal has none: its price
+ * per conversion does not rise with spend (a volume limit is the channel's own "Max per month").
+ */
+const spendCeiling = (t: ChannelTemplate, costIndex: number) =>
+  t.buyingModel === 'CPA' ? Infinity : t.saturationCeiling * costIndex;
 
 function normalizeObjectives(obj: PlanBrief['objectives']): Record<Objective, number> {
   const raw = OBJECTIVES.map(o => Math.max(0, Number(obj?.[o]) || 0));
@@ -248,7 +254,7 @@ export function generatePlan(input: Partial<PlanBrief>): GeneratedPlan {
     const pinned = Math.min(pool, Math.max(0, (pct / 100) * budget));
     spend.set(s.t.key, pinned);
     pool -= pinned;
-    if (pinned > s.t.saturationCeiling * costIndex) {
+    if (pinned > spendCeiling(s.t, costIndex)) {
       warnings.push(`${s.t.name} is pinned above its saturation point: extra spend there buys few conversions.`);
     }
   }
@@ -260,7 +266,7 @@ export function generatePlan(input: Partial<PlanBrief>): GeneratedPlan {
     for (const s of open) {
       const share = weight > 0 ? pool * (s.score / weight) : pool / open.length;
       const current = spend.get(s.t.key) ?? 0;
-      const ceiling = s.t.saturationCeiling * costIndex;
+      const ceiling = spendCeiling(s.t, costIndex);
       const room = Math.max(0, ceiling - current);
       if (share > room) {
         spend.set(s.t.key, current + room);
@@ -307,7 +313,7 @@ export function generatePlan(input: Partial<PlanBrief>): GeneratedPlan {
       const movable = kept.filter(s => !isFixedModel(s.t) && typeof overrides[s.t.key] !== 'number' && !locked.has(s.t.key));
       const cpaOf = (key: string) => snap.channels.find(c => c.id === `${pack.id}-${key}`)?.metrics.cpa ?? Infinity;
       const donors = movable.filter(s => cpaOf(s.t.key) > target);
-      const receivers = movable.filter(s => cpaOf(s.t.key) <= target && (spend.get(s.t.key) ?? 0) < s.t.saturationCeiling * costIndex);
+      const receivers = movable.filter(s => cpaOf(s.t.key) <= target && (spend.get(s.t.key) ?? 0) < spendCeiling(s.t, costIndex));
       if (donors.length === 0 || receivers.length === 0) break;
       let freed = 0;
       donors.forEach(s => {

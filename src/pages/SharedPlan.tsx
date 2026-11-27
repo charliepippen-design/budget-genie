@@ -184,7 +184,8 @@ function PlanDocument({ plan, result }: { plan: SharedPlanData; result: EngineRe
   const { theme } = useTheme();
   const isDark = theme !== 'light';
   const vc = getVerticalConfig(plan.vertical);
-  const money = (value: number) => formatMoney(value, plan.currency);
+  // Amounts are stored in EUR; the link carries the currency and rate its author was viewing in.
+  const money = (value: number) => formatMoney(value * plan.currencyRate, plan.currency);
   const symbol = CURRENCIES[plan.currency].symbol;
   const { totals, economics, roas, customerValue, scenarios, channelInsights, ranges } = result;
 
@@ -417,7 +418,7 @@ function PlanDocument({ plan, result }: { plan: SharedPlanData; result: EngineRe
                 tick={{ fontSize: 11, fill: '#979797' }}
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(value: number) => `${symbol}${compact(value)}`}
+                tickFormatter={(value: number) => `${symbol}${compact(value * plan.currencyRate)}`}
               />
               <Tooltip
                 formatter={(value: number) => [money(value), 'Cohort value']}

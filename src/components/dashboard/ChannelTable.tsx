@@ -192,7 +192,7 @@ export function ChannelTable() {
   const blendedMetrics = useBlendedMetrics();
   const { roas: roasPair, totals, channelInsights } = usePlanResult();
   const categoryTotals = useCategoryTotals();
-  const { symbol, format: formatCurrency } = useCurrency();
+  const { symbol, format: formatCurrency, toInput, fromDisplay } = useCurrency();
   const [priceHintChannelId, setPriceHintChannelId] = useState<string | null>(null);
   const [guidedChannelId, setGuidedChannelId] = useState<string | null>(null);
   const [showStickyHud, setShowStickyHud] = useState(false);
@@ -714,6 +714,11 @@ export function ChannelTable() {
                           )}
                         >
                           {formatCurrency(channel.metrics.spend)}
+                          {(channel.metrics.unspent ?? 0) > 0 ? (
+                            <span className="block text-[10px] font-sans text-amber-500" data-testid="channel-unspent">
+                              {formatCurrency(channel.metrics.unspent ?? 0)} not spent (cap reached)
+                            </span>
+                          ) : null}
                         </TableCell>
                         <TableCell className="text-right">
                           <div
@@ -734,8 +739,8 @@ export function ChannelTable() {
                               />
                             ) : (
                               <EditableCell
-                                value={channel.metrics.effectivePrice}
-                                onSave={(v) => updateChannelConfigField(channel.id, 'price', v)}
+                                value={toInput(channel.metrics.effectivePrice)}
+                                onSave={(v) => updateChannelConfigField(channel.id, 'price', fromDisplay(v))}
                                 prefix={symbol}
                                 className="justify-end text-muted-foreground"
                                 highlight={priceHintChannelId === channel.id}
@@ -996,6 +1001,11 @@ export function ChannelTable() {
                         <p className="font-mono font-medium">
                           {formatCurrency(channel.metrics.spend)}
                         </p>
+                        {(channel.metrics.unspent ?? 0) > 0 ? (
+                          <p className="text-[10px] text-amber-500">
+                            {formatCurrency(channel.metrics.unspent ?? 0)} not spent (cap reached)
+                          </p>
+                        ) : null}
                       </div>
                       <div>
                         <span className="text-muted-foreground">Impr.</span>

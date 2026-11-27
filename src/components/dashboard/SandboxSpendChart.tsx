@@ -1,3 +1,4 @@
+import { useCurrency } from '@/contexts/CurrencyContext';
 import {
   Bar,
   BarChart,
@@ -46,6 +47,7 @@ export function SandboxSpendChart({
   symbol,
   ariaLabel,
 }: SandboxSpendChartProps) {
+  const { toDisplay } = useCurrency();
   const chartData = baselineData.map((item) => {
     const adjusted = adjustedData.find((entry) => entry.channel === item.channel);
     const adjustedSpend = adjusted ? adjusted.spend : item.spend;
@@ -72,7 +74,7 @@ export function SandboxSpendChart({
           />
           <YAxis
             tick={{ fill: axisColor, fontSize: 11 }}
-            tickFormatter={(value: number) => `${symbol}${Math.round(value)}`}
+            tickFormatter={(value: number) => `${symbol}${Math.round(toDisplay(value))}`}
             axisLine={false}
             tickLine={false}
           />

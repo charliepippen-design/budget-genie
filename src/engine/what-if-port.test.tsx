@@ -173,6 +173,7 @@ function oldPanelMaths(plan: EngineSource, controls: WhatIfControls, sandbox: Wh
     sandboxChannelMetrics,
     weightedSandboxChurnDeltaPct,
     assumptions,
+    stressedRetentionRate: stressed ? stressed.retentionRate : null,
     isCalibrated: baselineCal.isCalibrated,
     baselineScenarioData,
     scenarioData,
@@ -276,7 +277,10 @@ describe.each<[Industry, number]>([
 
       expect(port.customerValue.curve).toEqual(old.curve.points);
       expect(port.customerValue.paybackMonth).toBe(old.curve.paybackMonth);
-      expect(port.customerValue.monthlyChurn).toBe(old.assumptions.churnRate);
+      // iGaming: the churn the curve runs on (1 - stressed retention), no longer the slider's own figure.
+      expect(port.customerValue.monthlyChurn).toBe(
+        plan.onboardingVertical === 'igaming' ? 1 - old.stressedRetentionRate! : old.assumptions.churnRate
+      );
       expect(port.customerValue.monthlyExpansion).toBe(old.curve.monthlyExpansion);
       expect(port.customerValue.isCalibrated).toBe(old.isCalibrated);
       expect(port.customerValue.isCalibrated).toBe(observed !== undefined);

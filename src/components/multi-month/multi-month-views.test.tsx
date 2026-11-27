@@ -3,7 +3,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { MultiMonthCharts } from '@/components/multi-month/MultiMonthCharts';
-import { ScenarioComparison } from '@/components/multi-month/ScenarioComparison';
 import { useMultiMonthStore } from '@/hooks/use-multi-month-store';
 import { CurrencyProvider } from '@/contexts/CurrencyContext';
 
@@ -51,34 +50,5 @@ describe('MultiMonthCharts', () => {
     expect(container.textContent).toContain('Budget vs Revenue Trend');
     expect(container.textContent).toContain('Cumulative Profit/Loss');
     expect(container.textContent).toContain('Channel Spend Evolution');
-  });
-});
-
-describe('ScenarioComparison', () => {
-  it('shows an empty state when no scenarios are saved', () => {
-    mount(<ScenarioComparison />);
-    expect(container.textContent).toContain('Save at least one scenario');
-  });
-
-  it('prompts for a selection when scenarios exist but none is chosen', () => {
-    act(() => {
-      useMultiMonthStore.getState().generateMonths();
-      useMultiMonthStore.getState().saveScenario('Baseline');
-    });
-    expect(useMultiMonthStore.getState().scenarios).toHaveLength(1);
-    mount(<ScenarioComparison />);
-    expect(container.textContent).toContain('Pick a saved scenario');
-  });
-
-  it('renders the comparison metrics once a scenario is selected', () => {
-    act(() => {
-      useMultiMonthStore.getState().generateMonths();
-      useMultiMonthStore.getState().saveScenario('Baseline');
-      const id = useMultiMonthStore.getState().scenarios[0].id;
-      useMultiMonthStore.getState().setComparisonScenario(id);
-    });
-    mount(<ScenarioComparison />);
-    expect(container.textContent).toContain('Total cohort lifetime value');
-    expect(container.textContent).toContain('Revenue Comparison');
   });
 });

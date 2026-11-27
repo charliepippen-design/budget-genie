@@ -132,7 +132,7 @@ const GlobalMultipliers: React.FC = () => {
   // Display only: how the value above becomes the value per FTD the plan's figures use.
   const valueSteps = deriveValuePerConversion(globalMultipliers.playerValue, resultChannels, geoProfile);
   const vc = useVerticalConfig();
-  const { symbol, format } = useCurrency();
+  const { symbol, format, toInput, fromDisplay } = useCurrency();
   const { toast } = useToast();
   const { theme } = useTheme();
   const isDark = theme === 'dark' || theme === 'contrast';
@@ -204,10 +204,10 @@ const GlobalMultipliers: React.FC = () => {
             </span>
             <Input
               type="number"
-              value={globalMultipliers.cpaTarget || ''}
+              value={globalMultipliers.cpaTarget ? toInput(globalMultipliers.cpaTarget) : ''}
               onChange={(e) =>
                 setGlobalMultipliers({
-                  cpaTarget: parseFloat(e.target.value) > 0 ? parseFloat(e.target.value) : null,
+                  cpaTarget: parseFloat(e.target.value) > 0 ? fromDisplay(parseFloat(e.target.value)) : null,
                 })
               }
               placeholder="None"
@@ -289,10 +289,11 @@ const GlobalMultipliers: React.FC = () => {
               Lifetime NGR per FTD
             </p>
             <ValuePerConversionInput
-              value={valueSteps ? valueSteps.channelMixValue : globalMultipliers.playerValue}
-              onCommit={(next) =>
-                valueSteps ? setValuePerConversion(next) : (setGlobalMultipliers({ playerValue: next }), true)
-              }
+              value={toInput(valueSteps ? valueSteps.channelMixValue : globalMultipliers.playerValue)}
+              onCommit={(typed) => {
+                const next = fromDisplay(typed);
+                return valueSteps ? setValuePerConversion(next) : (setGlobalMultipliers({ playerValue: next }), true);
+              }}
             />
             <p className={cn('mt-1 text-xs', isDark ? 'text-slate-400' : 'text-slate-600')}>
               Net gaming revenue (after bonuses) one first-time depositor brings in over their whole
@@ -548,7 +549,7 @@ const ChannelItem: React.FC<{ channel: ChannelWithMetrics }> = ({ channel }) => 
 // MAIN COMPONENT: SettingsConsole
 // ------------------------------------------------------------------
 export const SettingsConsole: React.FC = () => {
-  const { symbol } = useCurrency();
+  const { symbol, fromDisplay } = useCurrency();
   const { channels, addChannel, resetAll, totalBudget, globalMultipliers } = useProjectStore();
   const channelsWithMetrics = useChannelsWithMetrics();
   const { toast } = useToast();
@@ -617,7 +618,8 @@ export const SettingsConsole: React.FC = () => {
       toast({ title: parsedPrice.error, variant: 'destructive' });
       return;
     }
-    const newPrice = parsedPrice.value;
+    // Typed in the selected currency (every buying model's price is an amount of money).
+    const newPrice = fromDisplay(parsedPrice.value);
 
     const family = inferChannelFamily(sanitizedName);
     addChannel({
@@ -638,7 +640,7 @@ export const SettingsConsole: React.FC = () => {
       title: 'Channel Added',
       description: `Channel created: ${sanitizedName}`,
     });
-  }, [addChannel, newCat, newModel, newName, newPriceRaw, toast]);
+  }, [addChannel, fromDisplay, newCat, newModel, newName, newPriceRaw, toast]);
 
   const channelItems = useMemo(
     () => channelsWithMetrics.map((channel) => <ChannelItem key={channel.id} channel={channel} />),

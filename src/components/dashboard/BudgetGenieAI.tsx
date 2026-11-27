@@ -49,8 +49,8 @@ const ImportWizard = lazyWithReload(() =>
 const PLTable = lazyWithReload(() => import('../multi-month/PLTable').then((m) => ({ default: m.PLTable })), 'PLTable');
 const MultiMonthCharts = lazyWithReload(() =>
   import('../multi-month/MultiMonthCharts').then((m) => ({ default: m.MultiMonthCharts })), 'MultiMonthCharts');
-const ScenarioComparison = lazyWithReload(() =>
-  import('../multi-month/ScenarioComparison').then((m) => ({ default: m.ScenarioComparison })), 'ScenarioComparison');
+const SavedScenarioComparison = lazyWithReload(() =>
+  import('./SavedScenarioComparison').then((m) => ({ default: m.SavedScenarioComparison })), 'SavedScenarioComparison');
 const ChartSection = lazyWithReload(() =>
   import('./ChartSection').then((m) => ({ default: m.ChartSection })), 'ChartSection');
 const ScenarioSidebar = lazyWithReload(() =>
@@ -406,7 +406,7 @@ export const BudgetGenieAI = () => {
                     <div className="min-w-0">
                       <h2 className="mb-3 text-lg font-semibold">Scenario Comparison</h2>
                       <Suspense fallback={<ChartSectionSkeleton />}>
-                        <ScenarioComparison />
+                        <SavedScenarioComparison />
                       </Suspense>
                     </div>
                   </div>

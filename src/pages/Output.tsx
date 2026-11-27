@@ -53,12 +53,12 @@ const OutputContent = () => {
       projectName: s.projectName,
     }))
   );
-  const { format, code } = useCurrency();
+  const { format, code, rate } = useCurrency();
   const [isSharing, setIsSharing] = useState(false);
   const shareLink = async () => {
     if (isSharing) return;
     setIsSharing(true);
-    await shareCurrentPlan(useMediaPlanStore.getState(), code);
+    await shareCurrentPlan(useMediaPlanStore.getState(), code, rate);
     setIsSharing(false);
   };
 
@@ -116,6 +116,7 @@ const OutputContent = () => {
     vertical: vc.vertical,
     geos: activeGeos,
     currency: code,
+    currencyRate: rate,
   });
 
   // ─── Print styles (injected once on mount) ───────────────────────────────

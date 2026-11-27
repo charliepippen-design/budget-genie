@@ -34,7 +34,7 @@ const CHANNEL_COLORS = [
 
 export function MultiMonthCharts() {
   const { months } = useTimelineResult().plan;
-  const { format: formatCurrency, symbol } = useCurrency();
+  const { format: formatCurrency, symbol, toDisplay } = useCurrency();
 
   // Budget vs Revenue trend data
   const trendData = useMemo(() => {
@@ -103,14 +103,14 @@ export function MultiMonthCharts() {
                   yAxisId="left"
                   stroke="hsl(var(--muted-foreground))" 
                   fontSize={10}
-                  tickFormatter={(v) => `${symbol}${(v / 1000).toFixed(0)}K`}
+                  tickFormatter={(v) => `${symbol}${(toDisplay(v) / 1000).toFixed(0)}K`}
                 />
                 <YAxis 
                   yAxisId="right"
                   orientation="right"
                   stroke="hsl(var(--muted-foreground))" 
                   fontSize={10}
-                  tickFormatter={(v) => `${symbol}${(v / 1000).toFixed(0)}K`}
+                  tickFormatter={(v) => `${symbol}${(toDisplay(v) / 1000).toFixed(0)}K`}
                 />
                 <Tooltip
                   contentStyle={{
@@ -159,7 +159,7 @@ export function MultiMonthCharts() {
                 <YAxis 
                   stroke="hsl(var(--muted-foreground))" 
                   fontSize={10}
-                  tickFormatter={(v) => `${symbol}${(v / 1000).toFixed(0)}K`}
+                  tickFormatter={(v) => `${symbol}${(toDisplay(v) / 1000).toFixed(0)}K`}
                 />
                 <Tooltip
                   contentStyle={{
@@ -206,7 +206,7 @@ export function MultiMonthCharts() {
                 <YAxis 
                   stroke="hsl(var(--muted-foreground))" 
                   fontSize={10}
-                  tickFormatter={(v) => `${symbol}${(v / 1000).toFixed(0)}K`}
+                  tickFormatter={(v) => `${symbol}${(toDisplay(v) / 1000).toFixed(0)}K`}
                 />
                 <Tooltip
                   contentStyle={{

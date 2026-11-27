@@ -98,6 +98,7 @@ export function calculateChannelMetricsWithGeo(
 
   return {
     spend: unified.spend,
+    ...(unified.unspent > 0 ? { unspent: unified.unspent } : {}),
     impressions: unified.impressions,
     clicks: unified.clicks,
     conversions: unified.ftds,

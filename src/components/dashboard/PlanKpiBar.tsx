@@ -23,26 +23,28 @@ export function PlanKpiBar() {
   const { totals, economics, roas, ranges } = usePlanResult();
   const totalBudget = useMediaPlanStore((s) => s.totalBudget);
   const { updateBudget } = useBudgetEngine();
-  const { format, symbol } = useCurrency();
+  const { format, symbol, toDisplay, fromDisplay } = useCurrency();
   const vc = useVerticalConfig();
   const { theme } = useTheme();
   const isDark = theme === 'dark' || theme === 'contrast';
 
-  const [draft, setDraft] = useState(groupThousands(totalBudget));
+  // The field shows and takes the budget in the selected currency; the store keeps it in the base currency.
+  const shownBudget = toDisplay(totalBudget);
+  const [draft, setDraft] = useState(groupThousands(shownBudget));
   useEffect(() => {
-    setDraft(groupThousands(totalBudget));
-  }, [totalBudget]);
+    setDraft(groupThousands(shownBudget));
+  }, [shownBudget]);
 
   const commitBudget = () => {
     const parsed = Number(draft.replace(/[^\d]/g, ''));
-    if (!draft.trim() || !Number.isFinite(parsed) || parsed <= 0) {
-      setDraft(groupThousands(totalBudget));
+    if (!draft.trim() || !Number.isFinite(parsed) || parsed <= 0 || parsed === Math.round(shownBudget)) {
+      setDraft(groupThousands(shownBudget));
       return;
     }
     // Fixed fees must fit in the budget; never below the store's floor.
     const floor = Math.max(MIN_BUDGET_CAP, totals.fixedTierSpend);
-    const next = Math.min(GLOBAL_BUDGET_CAP, Math.max(floor, Math.round(parsed)));
-    setDraft(groupThousands(next));
+    const next = Math.min(GLOBAL_BUDGET_CAP, Math.max(floor, Math.round(fromDisplay(parsed))));
+    setDraft(groupThousands(toDisplay(next)));
     if (next !== totalBudget) updateBudget(next);
   };
 

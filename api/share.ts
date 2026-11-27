@@ -28,6 +28,8 @@ const PlanSchema = z.object({
 const ShareRequestSchema = z.object({
   name: z.string().trim().min(1).max(200),
   currency: z.string().regex(/^[A-Z]{3}$/),
+  // Units of `currency` per unit of the currency the plan is stored in (EUR); absent means 1.
+  currencyRate: z.number().positive().max(100000).optional(),
   vertical: z.string().max(32).nullable().optional(),
   mediaPlanState: PlanSchema,
 });
@@ -40,6 +42,7 @@ const StoredShareSchema = z.object({
   name: z.string(),
   mediaPlanState: PlainObject,
   currency: z.string(),
+  currencyRate: z.number().positive().optional(),
   vertical: z.string().nullable(),
 });
 
@@ -90,6 +93,7 @@ export async function POST(req: Request) {
     name: parsed.data.name,
     mediaPlanState: parsed.data.mediaPlanState,
     currency: parsed.data.currency,
+    ...(parsed.data.currencyRate ? { currencyRate: parsed.data.currencyRate } : {}),
     vertical: parsed.data.vertical ?? parsed.data.mediaPlanState.onboardingVertical ?? null,
   };
   try {

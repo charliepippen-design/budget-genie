@@ -129,6 +129,11 @@ export interface ChannelTypeConfig {
     trafficPerUnit?: number; // Est. Traffic for Flat Fee / Retainer
     saturationCeiling?: number; // Spend level where returns diminish significantly (Half-Efficiency point in Michaelis-Menten)
     /**
+     * CPA deals only, optional. The most conversions the partner can deliver in a month.
+     * Empty (or 0) means no cap. With a cap, budget beyond cap x CPA is not spent.
+     */
+    maxConversions?: number;
+    /**
      * CPC channels only. Ratio of impressions per click for this channel.
      * If omitted, impressions are back-calculated from CTR (clicks / (ctr / 100)).
      * Explicit ratio overrides the back-calculation. Example: 50 means 1 click per 50 impressions.
@@ -141,6 +146,7 @@ export interface ChannelTypeConfig {
 
 export interface UnifiedMetrics {
   spend: number; // The final money out
+  unspent: number; // Budget given to the channel that it could not spend (capped CPA deal), else 0
   ftds: number; // The final conversions
   revenue: number; // FTDs * Player Value or Spend * ROAS
   cpa: number | null; // Spend / FTDs
@@ -195,6 +201,15 @@ export function calculateUnifiedMetrics(
     case 'CPA': // price = Target CPA
       // Math: Budget / CPA = Conv
       ftds = price > 0 ? spend / price : 0;
+      // Optional volume cap: the partner delivers at most this many conversions, at the same
+      // contract price. The budget beyond cap x price stays unspent in the channel.
+      {
+        const cap = baselineMetrics.maxConversions;
+        if (typeof cap === 'number' && Number.isFinite(cap) && cap > 0 && ftds > cap) {
+          ftds = cap;
+          finalSpend = cap * price;
+        }
+      }
       // Reverse calculate impressions for reference
       clicks = cr > 0 ? ftds / (cr / 100) : 0;
       impressions = ctr > 0 ? clicks / (ctr / 100) : 0;
@@ -274,6 +289,7 @@ export function calculateUnifiedMetrics(
 
   return {
     spend: finalSpend,
+    unspent: buyingModel === 'CPA' ? Math.max(0, spend - finalSpend) : 0,
     ftds,
     revenue,
     cpa,

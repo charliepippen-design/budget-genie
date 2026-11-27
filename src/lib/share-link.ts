@@ -13,13 +13,15 @@ export interface SharedPlan {
   name: string;
   mediaPlanState: EngineSource;
   currency: CurrencyCode;
+  /** Units of `currency` per unit of the stored (EUR) amounts; 1 for links made before it existed. */
+  currencyRate: number;
   vertical: string | null;
 }
 
 export const SHARE_ID_PATTERN = /^[A-Za-z0-9_-]{22,64}$/;
 
 /** Only what the engine needs to recompute the plan, plus its name. Nothing about the account. */
-export function buildSharePayload(state: MediaPlanData, currency: CurrencyCode) {
+export function buildSharePayload(state: MediaPlanData, currency: CurrencyCode, currencyRate = 1) {
   const mediaPlanState: EngineSource = {
     totalBudget: state.totalBudget,
     channels: state.channels,
@@ -33,6 +35,7 @@ export function buildSharePayload(state: MediaPlanData, currency: CurrencyCode) 
   return {
     name: state.projectName?.trim() || 'Media plan',
     currency,
+    currencyRate,
     vertical: state.onboardingVertical,
     mediaPlanState,
   };
@@ -89,6 +92,10 @@ export async function fetchSharedPlan(id: string): Promise<SharedPlan | null> {
     name: data.name,
     mediaPlanState: plan as unknown as EngineSource,
     currency: currency as CurrencyCode,
+    currencyRate:
+      typeof data.currencyRate === 'number' && Number.isFinite(data.currencyRate) && data.currencyRate > 0
+        ? data.currencyRate
+        : 1,
     vertical: typeof data.vertical === 'string' ? data.vertical : null,
   };
 }
@@ -96,10 +103,14 @@ export async function fetchSharedPlan(id: string): Promise<SharedPlan | null> {
 const VIEW_NOTE = 'Anyone with the link can view this version of the plan. Later edits are not included.';
 
 /** Share button action: create the link, copy it, and say exactly what happened. */
-export async function shareCurrentPlan(state: MediaPlanData, currency: CurrencyCode): Promise<string | null> {
+export async function shareCurrentPlan(
+  state: MediaPlanData,
+  currency: CurrencyCode,
+  currencyRate = 1
+): Promise<string | null> {
   let url: string;
   try {
-    url = shareUrl(await createShare(buildSharePayload(state, currency)));
+    url = shareUrl(await createShare(buildSharePayload(state, currency, currencyRate)));
   } catch (e) {
     toast.error('Could not create the share link', {
       description: e instanceof Error && e.message ? e.message : 'Share links are unavailable right now.',

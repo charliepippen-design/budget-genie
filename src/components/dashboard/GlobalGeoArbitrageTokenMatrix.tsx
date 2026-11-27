@@ -31,7 +31,7 @@ const TIER_RAILS: Record<GeoTierKey, string> = {
 };
 
 export function GlobalGeoArbitrageTokenMatrix() {
-  const { format } = useCurrency();
+  const { format, toInput, fromDisplay } = useCurrency();
   const { theme } = useTheme();
   const isDark = theme === 'dark' || theme === 'contrast';
   const activeTiers = useMediaPlanStore((state) => state.activeTiers);
@@ -133,8 +133,8 @@ export function GlobalGeoArbitrageTokenMatrix() {
     if (!geo) return;
 
     const override = geoOverrides[geoName];
-    setDraftCpa(String(override?.cpa ?? geo.baselineCpa));
-    setDraftLtv(String(override?.ltv ?? geo.baselineLtv));
+    setDraftCpa(String(toInput(override?.cpa ?? geo.baselineCpa)));
+    setDraftLtv(String(toInput(override?.ltv ?? geo.baselineLtv)));
     setEditingGeoName(geoName);
   };
 
@@ -146,8 +146,8 @@ export function GlobalGeoArbitrageTokenMatrix() {
     }
 
     setGeoOverride(geoName, {
-      cpa: nextCpa,
-      ltv: nextLtv,
+      cpa: fromDisplay(nextCpa),
+      ltv: fromDisplay(nextLtv),
     });
     setEditingGeoName(null);
   };

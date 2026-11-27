@@ -1,4 +1,4 @@
-import { useCurrency } from '@/contexts/CurrencyContext';
+import { BASE_CURRENCY, formatMoney, useCurrency } from '@/contexts/CurrencyContext';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Sparkles, CheckCircle } from 'lucide-react';
@@ -61,7 +61,11 @@ function parsePositive(value: string): number | undefined {
 }
 
 export const OnboardWizard = () => {
-  const { format, symbol, code } = useCurrency();
+  const { format, symbol, code, fromDisplay } = useCurrency();
+  // Amounts typed on these screens (budget, known CPA and LTV) are in the selected currency and
+  // are converted to the stored currency when the plan is built. `typed` formats such an amount
+  // as it is; `format` is for amounts that come back from the engine.
+  const typed = (value: number) => formatMoney(value, code);
   const navigate = useNavigate();
   const hasExistingPlan = useMediaPlanStore((state) => state.hasCompletedOnboarding);
 
@@ -173,11 +177,13 @@ export const OnboardWizard = () => {
     async (withBenchmarks: boolean, replaceConfirmed = false) => {
       if (!state.vertical || !state.goal || typeof state.budget !== 'number') return;
 
-      const parsedCpa = withBenchmarks ? parsePositive(state.benchmarks.cpa) : undefined;
-      const parsedLtv = withBenchmarks ? parsePositive(state.benchmarks.ltv) : undefined;
+      const typedCpa = withBenchmarks ? parsePositive(state.benchmarks.cpa) : undefined;
+      const typedLtv = withBenchmarks ? parsePositive(state.benchmarks.ltv) : undefined;
+      const parsedCpa = typedCpa === undefined ? undefined : fromDisplay(typedCpa);
+      const parsedLtv = typedLtv === undefined ? undefined : fromDisplay(typedLtv);
 
       const answers: WizardAnswers = {
-        budget: state.budget,
+        budget: fromDisplay(state.budget),
         vertical: state.vertical,
         goal: state.goal,
         geos: state.geos,
@@ -201,7 +207,7 @@ export const OnboardWizard = () => {
       const generatedPlan = generateWizardPlan(answers);
       const aiResult: OnboardingAIResult = generatedPlan
         ? { ok: false, reason: 'error' }
-        : await generateOnboardingPlan(answers, code).catch(
+        : await generateOnboardingPlan(answers, BASE_CURRENCY).catch(
             (): OnboardingAIResult => ({ ok: false, reason: 'error' })
           );
       const refinedPlan = aiResult.ok ? aiResult.plan : null;
@@ -228,7 +234,7 @@ export const OnboardWizard = () => {
       if (!generatedPlan && !aiResult.ok) toast.info(ONBOARDING_AI_UNAVAILABLE_NOTICE);
     },
     [
-      code,
+      fromDisplay,
       hasExistingPlan,
       goToStep,
       navigate,
@@ -388,7 +394,7 @@ export const OnboardWizard = () => {
                 <p className="text-sm text-slate-400">Your exact monthly budget</p>
                 <p className="mt-1 text-xs text-slate-500">
                   {selectedBudgetTier
-                    ? `Starting at the bottom of the ${selectedBudgetTier.title} range (${format(defaultBudgetForTier(selectedBudgetTier))}). Change it to the exact amount you plan to spend.`
+                    ? `Starting at the bottom of the ${selectedBudgetTier.title} range (${typed(defaultBudgetForTier(selectedBudgetTier))}). Change it to the exact amount you plan to spend.`
                     : ''}
                 </p>
                 <div className="relative mt-4 max-w-xs">
@@ -424,11 +430,11 @@ export const OnboardWizard = () => {
                   aria-label="Fine tune monthly budget"
                 />
                 <p className="mt-4 text-3xl font-bold text-indigo-400">
-                  {typeof state.budget === 'number' ? format(state.budget) : format(0)}
+                  {typeof state.budget === 'number' ? typed(state.budget) : typed(0)}
                 </p>
                 {!isBudgetValid ? (
                   <p role="alert" className="mt-2 text-xs text-red-400">
-                    {`Enter a monthly budget between ${format(WIZARD_MIN_BUDGET)} and ${format(WIZARD_MAX_BUDGET)}.`}
+                    {`Enter a monthly budget between ${typed(WIZARD_MIN_BUDGET)} and ${typed(WIZARD_MAX_BUDGET)}.`}
                   </p>
                 ) : null}
                 <p className="mt-2 text-xs text-slate-500">
@@ -714,7 +720,7 @@ export const OnboardWizard = () => {
               for your selected business type.
             </p>
             <p className="mt-2 text-sm text-slate-300" data-testid="wizard-budget-summary">
-              Monthly budget: {typeof state.budget === 'number' ? format(state.budget) : format(0)}
+              Monthly budget: {typeof state.budget === 'number' ? typed(state.budget) : typed(0)}
             </p>
 
             <div className="mt-10 grid gap-6 md:grid-cols-2">

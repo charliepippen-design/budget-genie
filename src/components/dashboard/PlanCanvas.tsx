@@ -86,7 +86,7 @@ export function PlanCanvas({ onOpenChannels }: { onOpenChannels: () => void }) {
   const toggleChannelActive = useMediaPlanStore((s) => s.toggleChannelActive);
   const toggleChannelLock = useMediaPlanStore((s) => s.toggleChannelLock);
   const { updateBudget } = useBudgetEngine();
-  const { format, symbol } = useCurrency();
+  const { format, symbol, toDisplay } = useCurrency();
   const vc = useVerticalConfig();
   const { theme } = useTheme();
   const isDark = theme === 'dark' || theme === 'contrast';
@@ -391,7 +391,7 @@ export function PlanCanvas({ onOpenChannels }: { onOpenChannels: () => void }) {
                   tick={{ fontSize: 11, fill: '#979797' }}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={(value: number) => `${symbol}${compact(value)}`}
+                  tickFormatter={(value: number) => `${symbol}${compact(toDisplay(value))}`}
                 />
                 <Tooltip
                   formatter={(value: number | number[]) =>

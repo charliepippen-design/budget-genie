@@ -116,8 +116,12 @@ export function toMonthValue(date: Date): string {
  */
 export function channelsFromPlanSnapshot(channels: ChannelWithMetrics[]): ChannelMonthConfig[] {
   const live = channels.filter((c) => c.isActive !== false && c.metrics.spend > 0);
-  const totalSpend = live.reduce((sum, c) => sum + c.metrics.spend, 0);
-  if (live.length === 0 || totalSpend <= 0) return JSON.parse(JSON.stringify(DEFAULT_CHANNELS));
+  const spent = live.reduce((sum, c) => sum + c.metrics.spend, 0);
+  if (live.length === 0 || spent <= 0) return JSON.parse(JSON.stringify(DEFAULT_CHANNELS));
+  // Shares are of the budget the plan allocates. Budget a capped CPA deal cannot spend belongs to
+  // no channel, so the shares then add up to less than 100% and a month at the plan budget spends
+  // what the plan spends.
+  const totalSpend = spent + live.reduce((sum, c) => sum + (c.metrics.unspent ?? 0), 0);
 
   return live.map((c) => {
     const m = c.metrics;

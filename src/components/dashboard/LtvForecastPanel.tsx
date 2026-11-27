@@ -45,6 +45,7 @@ import { withSummaryText } from '@/lib/what-if/export-snapshot';
 import { filterGroupedChannels, formatSandboxSummary } from '@/lib/what-if/sandbox-math';
 import { formatBaseScenarioComparison } from '@/lib/what-if/scenario-math';
 import type { ScenarioPoint } from '@/lib/what-if/types';
+import { CHURN_STRESS_TOOLTIP, churnStressMultiplier } from '@/lib/what-if/churn-stress';
 
 export function LtvForecastPanel() {
   const channels = useChannelsWithMetrics();
@@ -52,7 +53,10 @@ export function LtvForecastPanel() {
   const setObservedLtv = useMediaPlanStore((state) => state.setObservedLtv);
   const clearObservedLtv = useMediaPlanStore((state) => state.clearObservedLtv);
   const userStatus = useMediaPlanStore((state) => state.userStatus);
-  const { format: formatCurrency, symbol } = useCurrency();
+  // iGaming plans take churn from the retention rate in Assumptions; the lab's slider then is a
+  // stress relative to that (1.00x = the plan's own churn), not a churn rate of its own.
+  const churnIsRelative = useMediaPlanStore((state) => state.onboardingVertical) === 'igaming';
+  const { format: formatCurrency, symbol, toDisplay, toInput, fromDisplay } = useCurrency();
   const { theme } = useTheme();
   const isDark = theme === 'dark' || theme === 'contrast';
   const isDemo = userStatus === 'demo';
@@ -208,7 +212,7 @@ export function LtvForecastPanel() {
             </div>
             <div className="flex flex-wrap gap-2 text-[11px] items-center">
               <span className="rounded-full border border-slate-600 bg-slate-950/50 px-3 py-1 text-slate-300">
-                Churn {(monthlyChurn * 100).toFixed(1)}%/mo
+                <span data-testid="monthly-churn-used">Churn {(monthlyChurn * 100).toFixed(1)}%/mo</span>
               </span>
               <span className="rounded-full border border-cyan-500/40 bg-cyan-500/10 px-3 py-1 text-cyan-200">
                 Expansion +{(monthlyExpansion * 100).toFixed(1)}%/mo
@@ -359,10 +363,10 @@ export function LtvForecastPanel() {
                       type="number"
                       min={0}
                       step={1}
-                      value={observedLtv.m1 ?? ''}
+                      value={observedLtv.m1 === null ? '' : toInput(observedLtv.m1)}
                       onChange={(event) => {
                         const value = event.target.value;
-                        setObservedLtv('m1', value === '' ? null : Math.max(0, Number(value)));
+                        setObservedLtv('m1', value === '' ? null : fromDisplay(Math.max(0, Number(value))));
                       }}
                       className="mt-1 h-9 border-slate-700 bg-slate-900/80 text-slate-100"
                       aria-label="Observed LTV at month 1"
@@ -374,10 +378,10 @@ export function LtvForecastPanel() {
                       type="number"
                       min={0}
                       step={1}
-                      value={observedLtv.m3 ?? ''}
+                      value={observedLtv.m3 === null ? '' : toInput(observedLtv.m3)}
                       onChange={(event) => {
                         const value = event.target.value;
-                        setObservedLtv('m3', value === '' ? null : Math.max(0, Number(value)));
+                        setObservedLtv('m3', value === '' ? null : fromDisplay(Math.max(0, Number(value))));
                       }}
                       className="mt-1 h-9 border-slate-700 bg-slate-900/80 text-slate-100"
                       aria-label="Observed LTV at month 3"
@@ -389,10 +393,10 @@ export function LtvForecastPanel() {
                       type="number"
                       min={0}
                       step={1}
-                      value={observedLtv.m6 ?? ''}
+                      value={observedLtv.m6 === null ? '' : toInput(observedLtv.m6)}
                       onChange={(event) => {
                         const value = event.target.value;
-                        setObservedLtv('m6', value === '' ? null : Math.max(0, Number(value)));
+                        setObservedLtv('m6', value === '' ? null : fromDisplay(Math.max(0, Number(value))));
                       }}
                       className="mt-1 h-9 border-slate-700 bg-slate-900/80 text-slate-100"
                       aria-label="Observed LTV at month 6"
@@ -741,7 +745,7 @@ export function LtvForecastPanel() {
                             />
                             <YAxis
                               tick={{ fill: chartAxisColor, fontSize: 11 }}
-                              tickFormatter={(value: number) => `${symbol}${Math.round(value)}`}
+                              tickFormatter={(value: number) => `${symbol}${Math.round(toDisplay(value))}`}
                               axisLine={false}
                               tickLine={false}
                             />
@@ -847,8 +851,27 @@ export function LtvForecastPanel() {
                       isDark ? 'text-slate-300 dark:text-slate-300' : 'text-slate-700'
                     )}
                   >
-                    <span>Churn Rate</span>
-                    <span className="font-mono">{churnRatePct.toFixed(1)}%</span>
+                    {churnIsRelative ? (
+                      <>
+                        <span
+                          className="cursor-help underline decoration-dotted underline-offset-2"
+                          tabIndex={0}
+                          data-tooltip-id="ltv-cac-ratio-tooltip"
+                          data-tooltip-content={CHURN_STRESS_TOOLTIP}
+                          title={CHURN_STRESS_TOOLTIP}
+                        >
+                          Churn stress (vs plan)
+                        </span>
+                        <span className="font-mono" data-testid="churn-stress-value">
+                          {churnStressMultiplier(churnRatePct).toFixed(2)}x
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Churn Rate</span>
+                        <span className="font-mono">{churnRatePct.toFixed(1)}%</span>
+                      </>
+                    )}
                   </div>
                   <input
                     type="range"
@@ -869,7 +892,11 @@ export function LtvForecastPanel() {
                       activeSlider === 'churn' && 'slider-active'
                     )}
                     aria-label="Churn stress assumption"
-                    aria-valuetext={`${churnRatePct.toFixed(1)} percent`}
+                    aria-valuetext={
+                      churnIsRelative
+                        ? `${churnStressMultiplier(churnRatePct).toFixed(2)} times the plan's churn`
+                        : `${churnRatePct.toFixed(1)} percent`
+                    }
                   />
                 </div>
 
@@ -1144,7 +1171,7 @@ export function LtvForecastPanel() {
                       <YAxis
                         yAxisId="value"
                         tick={{ fill: chartAxisColor, fontSize: 11 }}
-                        tickFormatter={(value: number) => `${symbol}${Math.round(value)}`}
+                        tickFormatter={(value: number) => `${symbol}${Math.round(toDisplay(value))}`}
                         axisLine={false}
                         tickLine={false}
                       />
@@ -1238,7 +1265,7 @@ export function LtvForecastPanel() {
                         />
                         <YAxis
                           tick={{ fill: chartAxisColor, fontSize: 11 }}
-                          tickFormatter={(value: number) => `${symbol}${Math.round(value)}`}
+                          tickFormatter={(value: number) => `${symbol}${Math.round(toDisplay(value))}`}
                           axisLine={false}
                           tickLine={false}
                         />

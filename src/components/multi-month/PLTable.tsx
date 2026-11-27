@@ -58,6 +58,7 @@ function MonthRow({
     resetMonthToGlobal,
     applyToRemainingMonths,
   } = useMultiMonthStore();
+  const { toInput, fromDisplay } = useCurrency();
 
   const profitClass = useMemo(() => {
     if (!row.netProfit) return '';
@@ -105,8 +106,8 @@ function MonthRow({
             <div className="flex items-center gap-1">
               <Input
                 type="number"
-                value={month.budget}
-                onChange={(e) => updateMonth(month.id, { budget: parseFloat(e.target.value) || 0 })}
+                value={toInput(month.budget)}
+                onChange={(e) => updateMonth(month.id, { budget: fromDisplay(parseFloat(e.target.value) || 0) })}
                 className="w-full min-w-[80px] h-7 text-xs"
                 data-pl-cell="true"
                 data-pl-row={monthOrder}

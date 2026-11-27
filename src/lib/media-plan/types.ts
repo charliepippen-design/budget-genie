@@ -44,6 +44,8 @@ export interface GlobalMultipliers {
 
 export interface CalculatedChannelMetrics {
   spend: number;
+  /** Budget allocated to the channel that it cannot spend (a CPA deal at its monthly cap); absent or 0 otherwise. */
+  unspent?: number;
   impressions: number;
   clicks: number;
   conversions: number;

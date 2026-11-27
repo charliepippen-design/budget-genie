@@ -20,7 +20,7 @@ export function OptimiseMixDialog({ open, onOpenChange }: { open: boolean; onOpe
   const totalBudget = useMediaPlanStore((s) => s.totalBudget);
   const setAllocations = useMediaPlanStore((s) => s.setAllocations);
   const setTotalBudget = useMediaPlanStore((s) => s.setTotalBudget);
-  const { format, symbol } = useCurrency();
+  const { format, symbol, fromDisplay } = useCurrency();
   const vc = useVerticalConfig();
   const { theme } = useTheme();
   const isDark = theme === 'dark' || theme === 'contrast';
@@ -38,7 +38,7 @@ export function OptimiseMixDialog({ open, onOpenChange }: { open: boolean; onOpe
   }, [open, cpaTarget]);
 
   const parsedMax = Number(maxCost.replace(/[^\d.]/g, ''));
-  const ceiling = maxCost.trim() && Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : null;
+  const ceiling = maxCost.trim() && Number.isFinite(parsedMax) && parsedMax > 0 ? fromDisplay(parsedMax) : null;
 
   const preview = () =>
     setMix(

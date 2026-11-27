@@ -73,7 +73,10 @@ export interface WhatIfCustomerValue {
   curve: LtvCurvePoint[];
   /** First month in which cumulative value per customer covers the CPA; null if not within 12 months. */
   paybackMonth: number | null;
-  /** Monthly churn actually applied, as a fraction (after sandbox churn and clamping). */
+  /**
+   * Monthly churn the value curve actually runs on, as a fraction. iGaming: 1 - retention after the
+   * lab's churn stress. Other industries: the lab's churn rate after sandbox churn and clamping.
+   */
   monthlyChurn: number;
   /** Monthly growth in value of a retained customer, as a fraction. */
   monthlyExpansion: number;

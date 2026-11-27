@@ -44,7 +44,7 @@ export const ScenarioSidebar: React.FC<ScenarioSidebarProps> = ({
   onReset,
   onNormalize,
 }) => {
-  const { format } = useCurrency();
+  const { format, toInput, fromDisplay } = useCurrency();
   // Use the modern store hooks
   const {
     setAllocations,
@@ -140,9 +140,9 @@ export const ScenarioSidebar: React.FC<ScenarioSidebarProps> = ({
                 type="number"
                 className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors"
                 placeholder="e.g. 50"
-                value={globalMultipliers.cpaTarget || ''}
+                value={globalMultipliers.cpaTarget ? toInput(globalMultipliers.cpaTarget) : ''}
                 onChange={(e) => {
-                  const val = e.target.value ? parseFloat(e.target.value) : null;
+                  const val = e.target.value ? fromDisplay(parseFloat(e.target.value)) : null;
                   setGlobalMultipliers({ cpaTarget: val });
                   if (val) rebalanceToTargets();
                 }}
