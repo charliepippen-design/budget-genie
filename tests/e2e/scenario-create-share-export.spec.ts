@@ -14,9 +14,12 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+// A signed-in visitor of "/" lands on the dashboard, which has the brand as its h1 and, once the
+// lazily loaded Assumptions panel arrives, again as an h2. Matching any heading with that name was
+// a race between the assertion and that panel: ask for the page's h1.
 test('landing page renders', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'MediaPlanner Pro' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'MediaPlanner Pro', level: 1 })).toBeVisible({ timeout: 20_000 });
 });
 
 test('scenario create share export flow smoke', async ({ page }) => {
