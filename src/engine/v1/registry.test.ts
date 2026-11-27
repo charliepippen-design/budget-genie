@@ -1,15 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  ENGINE_STORAGE_KEY,
-  engines,
-  getEngine,
-  placeholderEngine,
-  responseCurveEngine,
-  selectEngineFromStorage,
-  setEngine,
-  setEngineById,
-  subscribeEngine,
-} from '@/engine';
+import * as engineApi from '@/engine';
+import { getEngine, placeholderEngine, responseCurveEngine, setEngine, subscribeEngine } from '@/engine';
 import { inputFor } from './testing';
 
 describe('engine selection', () => {
@@ -22,42 +13,32 @@ describe('engine selection', () => {
     setEngine(placeholderEngine);
   });
 
-  it('the placeholder is the default and both engines are registered by id', () => {
+  it('the placeholder is the engine the app runs', () => {
     expect(getEngine()).toBe(placeholderEngine);
-    expect(engines.placeholder).toBe(placeholderEngine);
-    expect(engines['response-curve']).toBe(responseCurveEngine);
     expect(responseCurveEngine.id).toBe('response-curve');
     expect(responseCurveEngine.version).toBe('1.0.0');
     expect(typeof responseCurveEngine.optimise).toBe('function');
     expect(placeholderEngine.optimise).toBeUndefined();
   });
 
-  it('setEngineById switches engines and notifies subscribers; unknown ids change nothing', () => {
+  it('setEngine (code and tests only) switches engines and notifies subscribers', () => {
     let notified = 0;
     const unsubscribe = subscribeEngine(() => {
       notified += 1;
     });
-    expect(setEngineById('response-curve')).toBe(true);
-    expect(getEngine()).toBe(responseCurveEngine);
-    expect(notified).toBe(1);
-    expect(setEngineById('nope')).toBe(false);
-    expect(setEngineById('toString')).toBe(false);
+    setEngine(responseCurveEngine);
     expect(getEngine()).toBe(responseCurveEngine);
     expect(notified).toBe(1);
     unsubscribe();
   });
 
-  it('the startup switch reads localStorage: no key keeps the default, a known id selects it', () => {
-    expect(selectEngineFromStorage()).toBe('placeholder');
+  // The beta engine does not follow the rules decided for CPA deals, so no user action may select it.
+  it('nothing in storage selects another engine: the startup switch and its key are gone', () => {
+    localStorage.setItem('mediaplan-engine', 'response-curve');
     expect(getEngine()).toBe(placeholderEngine);
-
-    localStorage.setItem(ENGINE_STORAGE_KEY, 'not-an-engine');
-    expect(selectEngineFromStorage()).toBe('placeholder');
-
-    localStorage.setItem(ENGINE_STORAGE_KEY, 'response-curve');
-    expect(ENGINE_STORAGE_KEY).toBe('mediaplan-engine');
-    expect(selectEngineFromStorage()).toBe('response-curve');
-    expect(getEngine()).toBe(responseCurveEngine);
+    for (const name of ['selectEngineFromStorage', 'setEngineById', 'ENGINE_STORAGE_KEY', 'engines']) {
+      expect(name in engineApi, name).toBe(false);
+    }
   });
 
   it('the placeholder leaves the new optional fields undefined', () => {

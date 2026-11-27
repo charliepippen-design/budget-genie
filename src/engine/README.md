@@ -41,10 +41,7 @@ The multi-month store's actions ask the engine too: `generateMonths` / `applyPat
 
 ## Engines and how one is selected
 
-`placeholderEngine` is the default and what customers see. `responseCurveEngine` (`v1/`) is registered next to it and selected only on request:
-
-- In code: `setEngineById('response-curve')`.
-- For dev / QA, without a build: `localStorage['mediaplan-engine'] = 'response-curve'`, then reload. `App.tsx` calls `selectEngineFromStorage()` once at startup. Remove the key to go back. On the dev server, `/settings` has a "Planning engine" switch that does the same (never rendered in a production build).
+`placeholderEngine` is the only engine the app runs. `responseCurveEngine` (`v1/`) is kept in the code and its tests, but nothing selects it: the `/settings` switch and the `localStorage['mediaplan-engine']` startup switch were removed (2026-11-28), because the two engines no longer agree on the rules decided for CPA deals. In code and tests it can still be set with `setEngine(responseCurveEngine)`.
 
 ## Optional parts of the contract
 

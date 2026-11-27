@@ -15,15 +15,7 @@ export type {
 } from './contract';
 export { placeholderEngine } from './placeholder-engine';
 export { responseCurveEngine } from './v1';
-export {
-  ENGINE_STORAGE_KEY,
-  engines,
-  getEngine,
-  selectEngineFromStorage,
-  setEngine,
-  setEngineById,
-  subscribeEngine,
-} from './registry';
+export { getEngine, setEngine, subscribeEngine } from './registry';
 export type {
   OptimiseConstraints,
   OptimiseGoal,

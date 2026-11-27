@@ -1,6 +1,6 @@
 # Response-curve engine (v1)
 
-`id: 'response-curve'`, `version: '1.0.0'`. A second `PlanEngine` behind the engine port. It is **not the default**: customers still see `placeholderEngine`. Select it for QA with `localStorage['mediaplan-engine'] = 'response-curve'` and a reload.
+`id: 'response-curve'`, `version: '1.0.0'`. A second `PlanEngine` behind the engine port. It is **not reachable from the app**: the app always runs `placeholderEngine`, and the settings switch and the `localStorage['mediaplan-engine']` startup switch were removed on 2026-11-28. It does not carry the later decisions on CPA deals (contract price independent of budget and market, volume cap). Tests select it with `setEngine(responseCurveEngine)`.
 
 **This is a prior-based model, not a fitted one.** No customer data exists yet. Every number that does not come from the plan itself is a stated assumption in `./priors`. The engine turns those assumptions into ranges. It does not know whether they are right.
 

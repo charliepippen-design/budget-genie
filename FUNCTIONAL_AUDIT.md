@@ -669,3 +669,105 @@ La derivazione è letta dalle cifre del motore (`src/lib/value-derivation.ts`) e
 | E2E su dev server | 23 su 23 |
 
 Non verificato a schermo: l'aspetto del tooltip e della riga di derivazione nel browser.
+
+## 13. Parte A: etichette e valori modificabili
+
+Data: 28 novembre 2026, branch `fix/functional-pass`, nessun push. Commit `6e2caf8`.
+
+### 13.1 Etichette (nessun calcolo cambiato)
+
+| Dove | Prima | Ora |
+|---|---|---|
+| Markets, riquadro in alto | "Blended CPA" | "Market reference CPA" |
+| Markets, funnel (iGaming) | "NGR/FTD" | "NGR/FTD (month 1)" |
+| Timeline (tabella e grafici), export per canale, confronto prima/dopo dell'assistente | "Revenue" | "Cohort lifetime value" |
+| Tabella canali, editor del canale, Overview, link condiviso, export, What-if, Timeline | "ROAS" | "Lifetime ROAS" |
+| What-if, valore grande e serie del grafico | "LTV:CAC (12 months)", "LTV:CAC Ratio", "LTV:CAC" | "LTV:CAC (12M)" |
+| Schede Bear/Base/Bull, Overview, Report, Output, export | "LTV:CAC", "LTV : CAC Ratio" | "LTV:CAC (lifetime)" |
+| Report e Output | "Projected Player Value (lifetime)" | "Projected Player Value" |
+
+Nel resto dell'app "Blended CPA" resta il costo per FTD del piano.
+
+### 13.2 Valori modificabili
+
+- **Valore per FTD su ogni tipo di canale.** L'editor del canale ha un solo campo, "Lifetime NGR per FTD" (negli altri settori "Value per" seguito dal nome della conversione), per tutti i modelli di acquisto. Prima esisteva solo su RevShare e Hybrid, con il nome "Avg Order Value".
+- **"Lifetime NGR per FTD" in Assumptions è modificabile.** Mostra la media dei valori dei canali pesata sui loro FTD, prima del fattore di mercato. Scrivendo X tutti i canali vengono moltiplicati per lo stesso fattore, così le differenze relative restano e la media pesata diventa X (`rescaleChannelValues` in `src/lib/value-derivation.ts`). Il fattore è cercato per iterazione e non è semplicemente X diviso il valore attuale: RevShare e Hybrid pagano una quota del valore, quindi cambiando il valore cambiano i loro FTD, cioè i pesi. La riga di derivazione resta: media dei canali × fattore di mercato = valore usato dal piano.
+- **Costi operativi della Timeline.** Campo "Operating costs (% of net revenue)" nel pannello della Timeline, 15% di default, da 0 a 100.
+
+### 13.3 Test
+
+`src/engine/editable-inputs.test.ts`: per il valore di un canale di ogni modello, per il valore di Assumptions (anche con fattore di mercato diverso da 1) e per i costi operativi, Overview, mese 1 della Timeline e What-if restano coerenti tra loro e si muovono nella direzione attesa.
+
+## 14. Parte B: soglie, tetto FTD, valuta, Scenario Comparison, churn del What-if
+
+Commit `b707c16`.
+
+- **B1, soglie dei rendimenti decrescenti.** L'interruttore "Enable Saturation Decay" e il campo "Saturation Ceiling" compaiono per ogni modello tranne CPA, con il valore attuale del canale.
+- **B2, "Max FTD per month" sui canali CPA.** Campo facoltativo, vuoto di default. Se compilato, FTD = minimo tra budget ÷ CPA e tetto; la spesa del canale è tetto × CPA e la parte di budget non assorbita compare nel canale come "not spent (cap reached)". Non viene spostata su altri canali: la spesa totale del piano scende di quella cifra. Il generatore di piani non limita più il budget dei canali CPA con il vecchio tetto di saturazione e non scrive più per loro "pinned above its saturation point".
+- **B3, valuta.** Restano EUR e USD. Accanto al selettore c'è "Conversion rate", modificabile, 1,08 di default (1 EUR in USD). Gli importi restano salvati in EUR e vengono convertiti quando sono mostrati, scritti nei campi, esportati (PDF, CSV, Excel, JSON, con una riga "Currency") o inseriti in un link condiviso. ROAS, LTV:CAC e payback non cambiano perché il motore lavora sempre in EUR.
+- **B4, Scenario Comparison.** Causa: il confronto leggeva gli scenari della Timeline, che si potevano salvare solo da un pannello (`MultiMonthGlobalSettings`) mai mostrato a schermo, mentre la tab Scenarios salva i suoi scenari in un altro elenco. Ora il confronto legge quell'elenco, si attiva da 2 scenari in su e mostra affiancati budget, FTD, Cost per FTD, Lifetime ROAS, Net per month e payback, ricalcolati dal motore.
+- **B5, churn del What-if.** Sui piani iGaming il cursore è uno stress relativo al piano: si chiama "Churn stress (vs plan)", mostra un moltiplicatore (1,00x = il churn del piano) e ha un tooltip. Il riquadro "Churn …/mo" mostra il churn mensile usato davvero dalla curva, cioè 1 − retention dopo lo stress, e si aggiorna con la retention di Assumptions (45,0% con retention 0,55). Negli altri settori il cursore è già il churn mensile e resta "Churn Rate".
+
+Test: `src/lib/part-b.test.tsx`, `src/components/dashboard/SavedScenarioComparison.test.tsx`, `src/lib/what-if/churn-stress.test.ts`.
+
+## 15. Parte C: controlli verificati
+
+Commit `232ad4d` (e `5fd78ca` per il test E2E). Test in `src/lib/part-c-controls.test.tsx`, `ChannelEditor.test.tsx`, `PlanCanvas.test.tsx`.
+
+| Controllo | Esito | Cosa ho fatto |
+|---|---|---|
+| Budget Wizard, tutte le strategie | Finto in parte | Riparato. Le quote date ai canali a canone venivano ignorate, perché quei canali spendono il loro canone: "Conservative" dava lo stesso piano di "Balanced". Ora la quota diventa il canone del canale |
+| Timeline, curva "Linear" | Finta | Tolta: distribuiva il budget esattamente come "Flat". Il default è ora "Flat", con gli stessi budget di prima |
+| Timeline, curva "Custom" | Finta | Tolta, per lo stesso motivo |
+| Timeline, le altre 7 curve | Funzionano | Test: ognuna distribuisce in modo diverso da tutte le altre |
+| What-if, "Decay Curve Architecture" | Finta sui piani iGaming | Nascosta sui piani iGaming: con una sola curva di retention cambiava solo la velocità del churn, cioè quello che fa il cursore di stress. Negli altri settori cambia la forma della curva e resta |
+| Overview, pulsanti di passo del budget | Funzionano | Test su tutti e cinque i passi |
+| Channels, pulsante Configure | Funziona | Test: apre l'editor e ciò che si scrive arriva ai numeri del piano |
+| Scenarios, "Maximize ROAS" e "Max Visibility" | Funzionano | Test |
+| Scenarios, "Secure / Safe" | Finto in parte | Riparato come il Budget Wizard: ora sposta davvero il 70% del budget sui canali a canone |
+| Scenarios, "Sandbox Mode" | Finto | Tolto: senza canali mai provati faceva una divisione in parti uguali, identica a "Secure / Safe" |
+| Scenarios, "Optimize Scenario" | Funziona | Test |
+| What-if, pulsanti di stress e Reset | Funzionano | Test |
+| Calibrazione su M1, M3, M6 | Difetto | Riparata: se i valori osservati superano il valore a vita di un cliente compare un avviso e curva, scenari e payback restano fermi al valore a vita |
+| Test E2E "landing page renders" | Instabile | Reso stabile: la pagina ha il nome del prodotto come titolo principale e, quando arriva il pannello Assumptions, anche come sottotitolo. Il test ora chiede il titolo principale |
+
+## 16. Parte D: pulizia
+
+- **Motore beta.** Scelta la seconda strada: tolti l'interruttore "Planning engine" di `/settings` e la lettura di `localStorage['mediaplan-engine']` all'avvio (`src/App.tsx`, `src/engine/registry.ts`). L'app usa sempre il motore principale. Il codice di `src/engine/v1` e i suoi test restano nel repository; non applica le regole decise per i canali CPA.
+- **Type-check.** Il comando usato finora, `npx tsc --noEmit -p .`, non controllava nessun file: la configurazione principale non elenca sorgenti e rimanda a `tsconfig.app.json`. Da questa sessione il controllo è `npx tsc --noEmit -p tsconfig.app.json`, e passa. Le dichiarazioni "type-check passa" delle sezioni precedenti vanno lette con questa riserva; il codice di quelle sezioni passa il controllo vero oggi.
+
+### 16.1 Scelte che ho fatto
+
+1. **Etichette "ROAS".** Ho rinominato le cifre mostrate (colonne, riquadri, export). Non ho rinominato i campi obiettivo ("ROAS Target"), i nomi delle strategie ("Maximize ROAS") e i testi descrittivi.
+2. **"Cohort lifetime value"** vale per tutti i settori, non solo iGaming. "Projected Revenue" nel riepilogo degli export non era nell'elenco e resta.
+3. **Serie mensile del grafico What-if**: etichettata "LTV:CAC (12M)" perché è la curva a 12 mesi.
+4. **Campo del valore nell'editor**: un solo campo per tutti i modelli al posto di "Avg Order Value".
+5. **Lifetime NGR per FTD in Assumptions**: il campo mostra la media pesata sugli FTD, quindi cambia anche quando sposti budget tra canali di valore diverso. La modifica si applica con Invio o uscendo dal campo. Viene riscalato anche il valore di ripiego dei canali senza valore proprio.
+6. **Costi operativi**: il campo sta nel pannello della Timeline, non in `MultiMonthGlobalSettings`, che non è mai mostrato.
+7. **Tetto FTD**: vuoto o 0 significa nessun tetto. Nella Timeline le quote dei canali sono calcolate sul budget assegnato, così il mese al budget del piano spende quanto il piano; a budget diversi il tetto non viene riapplicato mese per mese.
+8. **Valuta base EUR.** Chi aveva scelto una valuta diversa da EUR e USD torna a EUR. Nell'onboarding gli importi scritti (budget, CPA, LTV) sono nella valuta scelta e vengono convertiti quando il piano è creato; fasce e limiti di budget dell'onboarding hanno le stesse cifre in entrambe le valute. Le cifre scritte nella chat dell'assistente AI non vengono convertite.
+9. **Scenario Comparison**: mostra tutti gli scenari salvati affiancati, senza selettore. Il vecchio confronto tra scenari della Timeline è stato tolto perché quegli scenari non si potevano salvare.
+10. **Churn del What-if**: rinominato il cursore invece di trasformarlo in un valore assoluto, perché sui piani iGaming il churn è già deciso dalla retention.
+11. **Strategie e canali a canone**: la quota diventa il canone e il traffico stimato segue il canone allo stesso costo per visita. I canali a canone di categorie non nominate dalla strategia conservano il loro canone.
+12. **"Linear" tolta invece di renderla una crescita lineare vera**: era la curva di default e si comportava da "Flat"; renderla crescente avrebbe cambiato i budget di ogni Timeline esistente.
+13. **Calibrazione**: i valori M1, M3 e M6 sono cumulati, quindi confronto ciascuno, e la curva che ne risulta, con il valore a vita. Il limite vale dove il piano dichiara un valore a vita (iGaming).
+14. **Motore beta**: tolto l'accesso, non il codice.
+
+### 16.2 Cosa resta
+
+- Componenti presenti nel codice ma mai mostrati, non toccati: `BudgetHero`, `ForecastCard`, `SummaryCards`, `AutoOptimizer`, `MultiMonthGlobalSettings`, `EfficiencyAlertBanner`. Non hanno ricevuto né le nuove etichette né la conversione di valuta.
+- `STATO_ATTUALE.md` (non tracciato) descrive ancora l'interruttore del motore beta.
+- Non verificato a schermo, solo con i test automatici: l'aspetto dei nuovi campi e avvisi nel browser, PDF ed Excel in USD, il link condiviso in USD su un server reale.
+- Punti aperti delle sezioni 9 e 11.11 non citati qui.
+
+### 16.3 Numeri finali
+
+Script indipendente: 145 su 145. Unit test: 140 file, 3302 test. Lint, build, type-check: passano. E2E: 23 su 23.
+
+| Piano | Cost per FTD | Lifetime ROAS | FTD | Net per month |
+|---|---:|---:|---:|---:|
+| Demo iniziale, 50.000 | 65,83 € | 1,67x | 759 | 33.449 € |
+| Onboarding iGaming, 50.000, senza mercati | 167,40 € | 1,44x | 299 | −17.567 € |
+| Onboarding iGaming, 50.000, India, Nigeria, Vietnam | 65,53 € | 1,35x | 763 | −19.527 € |
+
+Il piano demo non ha un settore impostato, quindi il suo "Net per month" è valore a vita meno spesa; nei due piani iGaming è NGR del primo mese meno spesa, con retention 0,55.
