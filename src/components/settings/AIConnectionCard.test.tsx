@@ -43,10 +43,10 @@ afterEach(async () => {
 });
 
 describe('AI connection card', () => {
-  it('starts on the shared trial, with a paste-friendly password field and the honest storage note', async () => {
+  it('starts with no key connected, with a paste-friendly password field and the honest storage note', async () => {
     const el = await mount(<AIConnectionCard />);
     expect(el.querySelector('#ai-connection h2')?.textContent).toBe('AI connection');
-    expect(status(el)).toBe('Using the shared trial: limited to a few messages a day for all users');
+    expect(status(el)).toBe('No key connected: AI features need your own Gemini key. It is free to create and takes a minute.');
     expect(input(el).type).toBe('password');
     expect(input(el).getAttribute('autocomplete')).toBe('off');
     expect(el.textContent).toContain(
@@ -98,7 +98,7 @@ describe('AI connection card', () => {
     expect(feedback(el)).toMatch(expected as RegExp);
     expect(feedback(el)).toContain('The key was not saved.');
     expect(localStorage.getItem(USER_AI_KEY_STORAGE)).toBeNull();
-    expect(status(el)).toContain('Using the shared trial');
+    expect(status(el)).toContain('No key connected');
     expect(input(el).value).toBe(KEY); // still there to correct
   });
 
@@ -121,13 +121,13 @@ describe('AI connection card', () => {
     expect(localStorage.getItem(USER_AI_KEY_STORAGE)).toBeNull();
   });
 
-  it('Remove key goes back to the shared trial', async () => {
+  it('Remove key goes back to no key connected', async () => {
     setUserAIKey(KEY);
     const el = await mount(<AIConnectionCard />);
     expect(status(el)).toBe('Using your Gemini key ····xyz9');
     await click(byText(el, 'button', 'Remove key'));
     expect(localStorage.getItem(USER_AI_KEY_STORAGE)).toBeNull();
-    expect(status(el)).toContain('Using the shared trial');
+    expect(status(el)).toContain('No key connected');
     expect(feedback(el)).toContain('Key removed');
     expect(byText(el, 'button', 'Remove key')).toBeNull();
   });
@@ -137,7 +137,7 @@ describe('AI connection card', () => {
     await act(async () => void setUserAIKey(KEY));
     expect(status(el)).toContain('····xyz9');
     await act(async () => clearUserAIKey());
-    expect(status(el)).toContain('Using the shared trial');
+    expect(status(el)).toContain('No key connected');
   });
 
   it('never writes the key to the console', async () => {

@@ -163,7 +163,7 @@ const AppShell = () => {
 };
 
 const App = () => {
-  // Closed to the public: every URL shows the splash, and nothing of the tool is mounted.
+  // When the access gate is on, every URL shows the splash and nothing of the tool is mounted.
   if (isAccessGated()) return <AccessGate />;
 
   return (

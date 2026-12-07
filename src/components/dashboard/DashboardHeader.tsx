@@ -1,3 +1,4 @@
+import { SHOW_BILLING_UI } from '@/lib/feature-flags';
 import { getIndustryPack } from '@/lib/industries';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { AccountMenu } from '@/components/common/AccountMenu';
@@ -16,6 +17,7 @@ import {
   Loader2,
   Upload,
   Link2,
+  MessageCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useBlendedMetrics, useMediaPlanStore } from '@/hooks/use-media-plan-store';
@@ -43,6 +45,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useVerticalConfig } from '@/hooks/use-vertical-config';
 import { shareCurrentPlan } from '@/lib/share-link';
+import { igamingPerformUrl } from '@/lib/igaming-perform-links';
 
 interface DashboardHeaderProps {
   onExport: (format: 'pdf' | 'csv' | 'xlsx' | 'json') => void;
@@ -84,7 +87,7 @@ export function DashboardHeader({
     theme === 'contrast' ? 'High Contrast' : theme === 'dark' ? 'Dark' : 'Light';
 
   const isDark = theme === 'dark' || theme === 'contrast';
-  const isDemo = userStatus === 'demo';
+  const isDemo = SHOW_BILLING_UI && userStatus === 'demo';
   const controlShellClass = cn(
     'h-9 rounded-full border px-3.5 text-sm font-medium transition-all duration-200',
     isDark
@@ -285,6 +288,17 @@ export function DashboardHeader({
           </div>
 
           <div className="order-2 ml-auto flex items-center gap-2 min-[1800px]:order-3 min-[1800px]:ml-0">
+            <a
+              href={igamingPerformUrl('/crypto-casino-consulting/', 'app_header_talk_to_us')}
+              target="_blank"
+              rel="noopener"
+              data-testid="talk-to-us"
+              className={cn(controlShellClass, 'inline-flex items-center gap-2 whitespace-nowrap')}
+            >
+              <MessageCircle className="h-4 w-4" />
+              Talk to us
+            </a>
+
             <CurrencySelector compact />
 
             <Button

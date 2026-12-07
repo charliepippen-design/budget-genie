@@ -141,9 +141,10 @@ describe('PlannerChat', () => {
     act(() => root.render(<Chat />));
     await typeAndSend('hello');
     await act(async () => {
-      await vi.waitFor(() => expect(container.querySelector('a[href="/pricing"]')).not.toBeNull());
+      await vi.waitFor(() => expect(container.querySelector('[data-testid="byok-prompt"]')).not.toBeNull());
     });
     expect(retryButton()).toBeUndefined();
+    expect(container.querySelector('a[href="/pricing"]')).toBeNull(); // no plan is sold while the planner is free
   });
 
   it('shows the Italian disclosure and sends uiLang only for Italian browsers', async () => {
@@ -210,6 +211,19 @@ describe('PlannerChat', () => {
       expect(prompt()!.querySelector('a')!.getAttribute('href')).not.toBe('/pricing');
     });
 
+    it('a free account without a key gets a friendly prompt to connect one, and no pointless Retry', async () => {
+      vi.stubGlobal('fetch', vi.fn(fail(403, { error: 'server text', code: 'OWN_KEY_REQUIRED' })));
+      act(() => root.render(<Chat />));
+      await typeAndSend('hello');
+      await act(async () => {
+        await vi.waitFor(() => expect(prompt()).not.toBeNull());
+      });
+      expect(prompt()!.textContent).toContain('AI features run on your own Google Gemini key. It is free to create');
+      expect(prompt()!.querySelector('a')!.getAttribute('href')).toBe('/settings#ai-connection');
+      expect([...prompt()!.querySelectorAll('button')].map((b) => b.textContent)).toEqual([]);
+      expect(container.querySelector('a[href="/pricing"]')).toBeNull();
+    });
+
     it('once a key is connected, the limit prompt offers a retry that sends the key', async () => {
       const fetchMock = vi
         .fn()
@@ -258,7 +272,8 @@ describe('PlannerChat', () => {
 
     it('has a compact link to the AI connection card and a disclosure that follows the mode', async () => {
       act(() => root.render(<Chat />));
-      expect(footer().textContent).toBe('Using the shared AI trial. Connect your own key');
+      expect(footer().textContent).toBe('No Gemini key connected. Connect your own key');
+      expect(container.querySelector('[data-testid="ai-key-missing"]')?.textContent).toContain('connect your own');
       expect(footer().querySelector('a')!.getAttribute('href')).toBe('/settings#ai-connection');
       expect(container.textContent).toContain("through the free tier of Google's API");
       expect(container.textContent).not.toContain('AI replies use your own Google Gemini key');

@@ -11,7 +11,7 @@ const links = (el: HTMLElement) => [...el.querySelectorAll('[role="alert"] a')].
 describe('NarrativePrompt AI errors', () => {
   it('offers the own key first when the shared trial ran out', async () => {
     const el = await render({ message: 'The shared AI trial has reached its limit.', limit: true, connectKey: true });
-    expect(links(el)).toEqual(['Connect your key -> /settings#ai-connection', 'See plans -> /pricing']);
+    expect(links(el)).toEqual(['Connect your key -> /settings#ai-connection']); // no plan link while the planner is free
   });
 
   it('points at the key when the user key failed, with no plan link', async () => {

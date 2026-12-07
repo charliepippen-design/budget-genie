@@ -11,8 +11,8 @@ import {
   useUserAIKey,
 } from '@/lib/user-ai-key';
 
-// "AI connection": the user's own Google Gemini key (bring your own key). The shared key is a small
-// trial for everyone; a user's own key has its own Google quota.
+// "AI connection": the user's own Google Gemini key (bring your own key). AI features need it:
+// the site's key is not open to free accounts (api/_shared-key.ts). A user's key has its own Google quota.
 
 const KEY_TEST_PROMPT = 'Reply with this exact JSON and nothing else: {"ok":true}';
 
@@ -76,7 +76,7 @@ export function AIConnectionCard({ className }: { className?: string }) {
   const remove = () => {
     clearUserAIKey();
     setCandidate('');
-    setFeedback({ tone: 'ok', text: 'Key removed. AI requests use the shared trial again.' });
+    setFeedback({ tone: 'ok', text: 'Key removed. AI features are off in this browser until you add a key again.' });
   };
 
   return (
@@ -101,7 +101,7 @@ export function AIConnectionCard({ className }: { className?: string }) {
             Using your Gemini key <span className="font-mono tabular-nums text-white">{maskUserAIKey(savedKey)}</span>
           </span>
         ) : (
-          <span>Using the shared trial: limited to a few messages a day for all users</span>
+          <span>No key connected: AI features need your own Gemini key. It is free to create and takes a minute.</span>
         )}
       </p>
 

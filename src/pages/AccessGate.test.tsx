@@ -12,14 +12,14 @@ afterEach(() => {
 });
 
 describe('access gate', () => {
-  it('is on for the production build only', () => {
-    expect(ACCESS_GATE_ENABLED).toBe(true);
-    expect(isAccessGated('production')).toBe(true);
-    expect(isAccessGated('development')).toBe(false);
-    expect(isAccessGated('test')).toBe(false);
-    expect(isAccessGated('qa')).toBe(false);
+  it('is off: the tool is open to the public in every build, production included', () => {
+    expect(ACCESS_GATE_ENABLED).toBe(false);
+    for (const mode of ['production', 'development', 'test', 'qa']) {
+      expect(isAccessGated(mode)).toBe(false);
+    }
   });
 
+  // The splash stays in the repo so the tool can be closed again with one flag.
   it('shows the splash with one link, to the consultation site, and no way into the tool', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);

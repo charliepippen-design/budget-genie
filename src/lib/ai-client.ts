@@ -32,6 +32,7 @@ export type AIErrorKind =
   | 'rate_limited'
   | 'unavailable'
   | 'free_tier_limit'
+  | 'own_key_required'
   | 'user_key_invalid'
   | 'user_key_quota'
   | 'user_key_model'
@@ -42,7 +43,14 @@ export const SHARED_TRIAL_LIMIT_MESSAGE =
   'The shared AI trial has reached its limit. Connect your own free Gemini key to keep going.';
 
 /**
- * Error from the gateway; `code` is FREE_TIER_LIMIT or USAGE_UNAVAILABLE for free-tier cap responses,
+ * Shown when the gateway refuses a request because the account has to use its own Gemini key
+ * (api/_shared-key.ts); pair it with a link to AI_CONNECTION_HREF.
+ */
+export const OWN_KEY_REQUIRED_MESSAGE =
+  'AI features run on your own Google Gemini key. It is free to create: add it in Settings and the AI works right away.';
+
+/**
+ * Error from the gateway; `code` is OWN_KEY_REQUIRED when the account must connect its own key, FREE_TIER_LIMIT or USAGE_UNAVAILABLE for free-tier cap responses,
  * user_key_* when the user's own Gemini key was refused by the gateway or by Google.
  */
 export class AIError extends Error {
@@ -57,6 +65,7 @@ export class AIError extends Error {
   }
 
   get kind(): AIErrorKind {
+    if (this.code === 'OWN_KEY_REQUIRED') return 'own_key_required';
     if (this.code === 'FREE_TIER_LIMIT') return 'free_tier_limit';
     if (this.code === 'user_key_invalid' || this.code === 'user_key_malformed') return 'user_key_invalid';
     if (this.code === 'user_key_quota') return 'user_key_quota';
@@ -70,12 +79,17 @@ export class AIError extends Error {
 
 export const isFreeTierLimit = (err: unknown): boolean => err instanceof AIError && err.code === 'FREE_TIER_LIMIT';
 
+/** The account has no Gemini key of its own and may not use the site's key. */
+export const isOwnKeyRequired = (err: unknown): boolean => err instanceof AIError && err.code === 'OWN_KEY_REQUIRED';
+
 /**
- * The shared key ran out: this user's monthly trial (FREE_TIER_LIMIT) or the site-wide quota
- * (AI_RATE_LIMITED). Never returned for a request that carried the user's own key.
+ * The way forward is the user's own key: the account must connect one (OWN_KEY_REQUIRED), or the
+ * shared key ran out (FREE_TIER_LIMIT for this user, AI_RATE_LIMITED site-wide). Never returned
+ * for a request that carried the user's own key.
  */
 export const isSharedTrialLimit = (err: unknown): boolean =>
-  err instanceof AIError && (err.code === 'FREE_TIER_LIMIT' || err.code === 'AI_RATE_LIMITED');
+  err instanceof AIError &&
+  (err.code === 'OWN_KEY_REQUIRED' || err.code === 'FREE_TIER_LIMIT' || err.code === 'AI_RATE_LIMITED');
 
 /** The user's own Gemini key failed (invalid, out of quota, or no access to the model). */
 export const isUserKeyError = (err: unknown): boolean =>
@@ -93,6 +107,7 @@ export function parseRetryAfter(header: string | null | undefined, bodyValue?: u
 export function aiErrorMessage(err: unknown, fallback = 'Something went wrong.'): string {
   const own = err instanceof Error && err.message ? err.message : fallback;
   if (!(err instanceof AIError)) return own;
+  if (isOwnKeyRequired(err)) return OWN_KEY_REQUIRED_MESSAGE;
   if (isSharedTrialLimit(err)) return SHARED_TRIAL_LIMIT_MESSAGE;
   const wait = err.retryAfterSeconds;
   const secs = wait === 1 ? '1 second' : `${wait} seconds`;

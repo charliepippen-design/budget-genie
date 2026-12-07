@@ -38,7 +38,7 @@ describe('NotFound', () => {
     );
     expect(hrefs['Go to homepage']).toBe('/');
     expect(hrefs['Open my plan']).toBe('/app');
-    expect(hrefs['View pricing']).toBe('/pricing');
+    expect(hrefs['View pricing']).toBeUndefined(); // pricing is unlinked while the planner is free
 
     expect(warn).toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();

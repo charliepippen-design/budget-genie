@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useAuth } from '@clerk/clerk-react';
 import { usePaymentStatus } from '@/hooks/use-payment-status';
 import { useMediaPlanStore } from '@/hooks/use-media-plan-store';
+import { SHOW_BILLING_UI } from '@/lib/feature-flags';
 
 export function SubscriptionAccessSync() {
   const { isLoaded, isSignedIn } = useAuth();
@@ -11,10 +12,12 @@ export function SubscriptionAccessSync() {
   const userStatus = useMediaPlanStore((state) => state.userStatus);
   const setUserStatus = useMediaPlanStore((state) => state.setUserStatus);
 
-  // Paid and superuser accounts must never see demo locks (export, premium geos, upsells).
+  // 'demo' is what locks exports, premium markets and What-if figures. While the planner is free
+  // (SHOW_BILLING_UI off) every signed-in user is 'active'; otherwise only paid and superuser accounts.
   useEffect(() => {
     if (!isLoaded) return;
-    const next = isSignedIn && hasActivePayment ? 'active' : 'demo';
+    const unlocked = isSignedIn && (hasActivePayment || !SHOW_BILLING_UI);
+    const next = unlocked ? 'active' : 'demo';
     if (userStatus !== next) setUserStatus(next);
   }, [hasActivePayment, isLoaded, isSignedIn, setUserStatus, userStatus]);
 
