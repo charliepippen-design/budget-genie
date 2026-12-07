@@ -1,3 +1,4 @@
+import { SHOW_BILLING_UI } from '@/lib/feature-flags';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Globe2, Lock, Pencil, Search, Sparkles, X } from 'lucide-react';
@@ -92,7 +93,7 @@ export function GlobalGeoArbitrageTokenMatrix() {
     [activeGeos]
   );
 
-  const isDemo = userStatus === 'demo';
+  const isDemo = SHOW_BILLING_UI && userStatus === 'demo';
 
   const handleAddGeo = (geoName: string) => {
     const geo = TOP_IGAMING_GEOS.find((entry) => entry.name === geoName);

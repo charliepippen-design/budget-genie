@@ -254,7 +254,9 @@ describe('store selection', () => {
 });
 
 describe('gateway integration (free user, in-memory store)', () => {
-  it('returns 429 FREE_TIER_LIMIT after 10 turns, counting multi-request turns once', async () => {
+  // The planner is open to the public: a free account never reaches the shared key, so the monthly
+  // cap (still unit-tested above) is no longer what stops it. The refusal comes first.
+  it('refuses a free account without its own key on every turn, and lets a paid account through', async () => {
     for (const k of ['CLERK_SECRET_KEY', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) {
       vi.stubEnv(k, '');
     }
@@ -274,14 +276,12 @@ describe('gateway integration (free user, in-memory store)', () => {
         })
       );
 
-    for (let i = 0; i < FREE_TURNS_PER_MONTH; i++) {
-      // two round trips per turn
-      expect((await post(`gw-turn-${i}-abcdef`)).status).toBe(200);
-      expect((await post(`gw-turn-${i}-abcdef`)).status).toBe(200);
+    for (let i = 0; i < 3; i++) {
+      const res = await post(`gw-turn-${i}-abcdef`);
+      expect(res.status).toBe(403);
+      expect(await res.json()).toMatchObject({ code: 'OWN_KEY_REQUIRED' });
     }
-    const res = await post('gw-turn-over-abcdef');
-    expect(res.status).toBe(429);
-    expect(await res.json()).toMatchObject({ code: 'FREE_TIER_LIMIT', limit: FREE_TURNS_PER_MONTH });
+    expect(fetch).not.toHaveBeenCalled();
 
     sessionClaims = { metadata: { payment_status: true } };
     expect((await post('gw-turn-paid-abcdef')).status).toBe(200);

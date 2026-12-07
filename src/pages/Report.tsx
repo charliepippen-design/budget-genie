@@ -1,3 +1,4 @@
+import { SHOW_BILLING_UI } from '@/lib/feature-flags';
 import { paybackPeriodText } from '@/lib/payback-label';
 import { usePlanEconomics } from '@/hooks/use-plan-economics';
 import { SectionErrorBoundary } from '@/components/common/SectionErrorBoundary';
@@ -153,7 +154,7 @@ const ReportContent = () => {
   const userStatus = useMediaPlanStore((s) => s.userStatus);
   const { exporting, run: runExportTask } = useExportRunner();
   const handleExportPdf = () => {
-    if (userStatus === 'demo') {
+    if (SHOW_BILLING_UI && userStatus === 'demo') {
       toast.error('Exporting requires the Pro plan.');
       return;
     }

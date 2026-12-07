@@ -12,6 +12,7 @@ import { admitRequest } from "./_usage.js";
 
 import { isModelExhausted, markModelExhausted } from "./_quota.js";
 import { readUserKey, redactKey, upstreamRetryAfter } from "./_user-key.js";
+import { mayUseSharedKey, OWN_KEY_REQUIRED_CODE, OWN_KEY_REQUIRED_MESSAGE } from "./_shared-key.js";
 
 const env = (k: string) => process.env[k];
 
@@ -360,13 +361,20 @@ export async function handleAIRequest(req: Request): Promise<Response> {
   if (!userKey.ok) return json({ error: userKey.message, code: "user_key_malformed" }, 400);
   const ownKey = userKey.key;
 
+  // No own key: only owner, paid and superuser accounts may spend the site's key (see _shared-key.ts).
+  // Refused before the body is read, so a free account can never cause a call on the shared key.
+  if (!ownKey && !(await mayUseSharedKey(session.userId, session.claims))) {
+    return json({ error: OWN_KEY_REQUIRED_MESSAGE, code: OWN_KEY_REQUIRED_CODE }, 403);
+  }
+
   try {
     const body = await req.json();
     const messages = trimHistory(Array.isArray(body.messages) ? body.messages : []);
 
     if (body.task !== "planner" && body.task !== "json") return json({ error: "Unknown task" }, 400);
 
-    // Free-tier cap (see _usage.ts). Paid and superuser accounts pass straight through.
+    // Monthly cap of _usage.ts: free accounts no longer reach the shared key (refused above), so this
+    // only lets owner, paid and superuser accounts through. It stays as a second line of defence.
     // With an own key the request spends the user's Google quota, so the cap is neither checked nor counted.
     const admit = ownKey ? null : await admitRequest(session.userId, session.claims, body.turnId);
     if (admit && !admit.ok) {

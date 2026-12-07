@@ -6,7 +6,8 @@ import { usePaymentStatus } from '@/hooks/use-payment-status';
 import { LegalLinks } from '@/pages/Legal';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { BRAND_NAME } from '@/lib/brand';
-import { FREE_PLAN } from '@/lib/plans';
+import { SHOW_BILLING_UI } from '@/lib/feature-flags';
+import { IGAMING_PERFORM_NAME, igamingPerformUrl } from '@/lib/igaming-perform-links';
 import { formatMoney } from '@/contexts/CurrencyContext';
 
 const BENEFITS = [
@@ -20,7 +21,7 @@ const BENEFITS = [
   },
   {
     title: 'AI media planner',
-    body: 'Ask the planner to rebuild the plan or rebalance channels on Pro.',
+    body: 'Ask the planner to rebuild the plan or rebalance channels, using your own free Gemini key.',
   },
 ];
 
@@ -95,7 +96,7 @@ export default function Landing() {
   }, [isLoaded, isSignedIn, hasActivePayment, navigate]);
 
   const handleEnter = () => {
-    // Free tier: every signed-in user goes to the app (AI usage is capped server-side).
+    // The planner is free: a signed-in user goes to the app, a visitor to the Clerk sign-up.
     if (isSignedIn) {
       navigate('/app');
     } else {
@@ -107,18 +108,29 @@ export default function Landing() {
     <div className="flex min-h-screen flex-col bg-slate-950 text-white">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
         <BrandLogo size="md" as="h2" />
-        <nav className="flex items-center gap-2" aria-label="Account">
+        {/* Phones: only the iGaming Perform link; sign-in and the main action sit in the hero just below. */}
+        <nav className="flex items-center gap-1 sm:gap-2" aria-label="Account">
+          <a
+            href={igamingPerformUrl('/', 'landing_header')}
+            target="_blank"
+            rel="noopener"
+            data-testid="igp-header-link"
+            className="whitespace-nowrap px-2 py-2 text-sm font-medium text-slate-300 transition-colors hover:text-white"
+          >
+            <span className="hidden sm:inline">By </span>
+            {IGAMING_PERFORM_NAME}
+          </a>
           {isLoaded && !isSignedIn && (
             <Link
               to="/auth"
-              className="rounded-full border border-slate-800 px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:border-slate-600 hover:text-white"
+              className="hidden rounded-full border border-slate-800 px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:border-slate-600 hover:text-white sm:inline-flex"
             >
               Sign in
             </Link>
           )}
           <Link
             to={isSignedIn ? '/app' : '/sign-up'}
-            className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-slate-200"
+            className="hidden whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-slate-200 sm:inline-flex"
           >
             {isSignedIn ? 'Open app' : 'Start free'}
           </Link>
@@ -143,6 +155,11 @@ export default function Landing() {
           >
             {isSignedIn ? `Enter ${BRAND_NAME} →` : 'Start free, no card required'}
           </Button>
+          {!isSignedIn && (
+            <p data-testid="free-message" className="max-w-md text-sm text-slate-300">
+              The whole planner is free: create an account and start planning. No card, no paid plan.
+            </p>
+          )}
           {isLoaded && !isSignedIn && (
             <p className="text-sm text-slate-400">
               Already have an account?{' '}
@@ -169,13 +186,35 @@ export default function Landing() {
         </ul>
 
         <p className="mt-10 text-sm text-slate-400">
-          The {FREE_PLAN.name} plan includes the planner and scenarios. Pro adds the AI planner and exports.{' '}
-          <Link to="/pricing" className="font-semibold text-white underline underline-offset-4">
-            See pricing
-          </Link>
+          Free for every account: the planner, scenarios, reports and exports. The AI planner runs on your own Google
+          Gemini key, which is free to create.
+          {SHOW_BILLING_UI && (
+            <>
+              {' '}
+              <Link to="/pricing" className="font-semibold text-white underline underline-offset-4">
+                See pricing
+              </Link>
+            </>
+          )}
         </p>
-        <LegalLinks className="mt-6 text-slate-500" />
       </main>
+
+      <footer className="mx-auto w-full max-w-5xl px-6 pb-10 text-center">
+        <p className="text-sm text-slate-400">
+          {BRAND_NAME} is a free tool by{' '}
+          <a
+            href={igamingPerformUrl('/', 'landing_footer')}
+            target="_blank"
+            rel="noopener"
+            data-testid="igp-footer-link"
+            className="font-semibold text-white underline underline-offset-4"
+          >
+            {IGAMING_PERFORM_NAME}
+          </a>
+          , iGaming growth consulting.
+        </p>
+        <LegalLinks className="mt-4 text-slate-500" />
+      </footer>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { SHOW_BILLING_UI } from '@/lib/feature-flags';
 import type { DecayCurveArchitecture } from '@/lib/ltv-model';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -59,7 +60,7 @@ export function LtvForecastPanel() {
   const { format: formatCurrency, symbol, toDisplay, toInput, fromDisplay } = useCurrency();
   const { theme } = useTheme();
   const isDark = theme === 'dark' || theme === 'contrast';
-  const isDemo = userStatus === 'demo';
+  const isDemo = SHOW_BILLING_UI && userStatus === 'demo';
 
   const [churnRatePct, setChurnRatePct] = useState(4.2);
   const [cpaShockPct, setCpaShockPct] = useState(0);

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Helmet } from "react-helmet";
 import { Link, useLocation } from "react-router-dom";
 import { DollarSign } from "lucide-react";
+import { SHOW_BILLING_UI } from "@/lib/feature-flags";
 
 const NotFound = () => {
   const location = useLocation();
@@ -48,9 +49,11 @@ const NotFound = () => {
               Open my plan
             </Link>
           </div>
-          <Link to="/pricing" className="mt-6 inline-block text-sm text-blue-400 hover:underline">
-            View pricing
-          </Link>
+          {SHOW_BILLING_UI && (
+            <Link to="/pricing" className="mt-6 inline-block text-sm text-blue-400 hover:underline">
+              View pricing
+            </Link>
+          )}
         </div>
       </div>
     </div>

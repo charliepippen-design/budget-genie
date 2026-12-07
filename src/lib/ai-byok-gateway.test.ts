@@ -30,12 +30,17 @@ const ok = () => new Response(JSON.stringify({ candidates: [{ content: { parts: 
 const sentKeys = (fetchMock: ReturnType<typeof vi.fn>) =>
   fetchMock.mock.calls.map(([, init]) => ((init as RequestInit).headers as Record<string, string>)['x-goog-api-key']);
 
+/** The shared key is for owner, paid and superuser accounts only (api/_shared-key.ts). */
+const asPaid = () => {
+  session = { userId: `user_${Math.random().toString(36).slice(2)}`, claims: { metadata: { payment_status: true } } };
+};
+
 let logs: unknown[][];
 
 beforeEach(() => {
   __resetQuotaForTests();
   session = { userId: `user_${Math.random().toString(36).slice(2)}`, claims: { metadata: {} } }; // free plan
-  for (const k of ['ALLOW_ANON', 'CLERK_SECRET_KEY', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'GEMINI_MODEL', 'GEMINI_FALLBACK_MODEL']) {
+  for (const k of ['ALLOW_ANON', 'OWNER_USER_IDS', 'OWNER_EMAILS', 'CLERK_SECRET_KEY', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'GEMINI_MODEL', 'GEMINI_FALLBACK_MODEL']) {
     vi.stubEnv(k, '');
   }
   vi.stubEnv('GEMINI_API_KEY', SHARED_KEY);
@@ -63,7 +68,8 @@ describe('which key is sent to Google', () => {
     for (const [url] of fetchMock.mock.calls) expect(url).not.toContain(USER_KEY);
   });
 
-  it('uses the shared key when no user key is sent', async () => {
+  it('uses the shared key for a paid account that sends no user key', async () => {
+    asPaid();
     const fetchMock = vi.fn(async () => ok());
     vi.stubGlobal('fetch', fetchMock);
     expect((await jsonTask()).status).toBe(200);
@@ -74,6 +80,64 @@ describe('which key is sent to Google', () => {
     vi.stubEnv('GEMINI_API_KEY', '');
     const fetchMock = vi.fn(async () => ok());
     vi.stubGlobal('fetch', fetchMock);
+    expect((await jsonTask(USER_KEY)).status).toBe(200);
+    expect(sentKeys(fetchMock)).toEqual([USER_KEY]);
+  });
+});
+
+describe('the shared key is closed to free accounts', () => {
+  const refused = async (res: Response, fetchMock: ReturnType<typeof vi.fn>) => {
+    expect(res.status).toBe(403);
+    const data = await res.json();
+    expect(data.code).toBe('OWN_KEY_REQUIRED');
+    expect(data.error).toMatch(/your own Google Gemini key/);
+    expect(fetchMock).not.toHaveBeenCalled(); // nothing was spent on the site's key
+  };
+
+  it('refuses a free account without a key (both tasks) and makes no upstream call', async () => {
+    const fetchMock = vi.fn(async () => ok());
+    vi.stubGlobal('fetch', fetchMock);
+    await refused(await jsonTask(), fetchMock);
+    await refused(
+      await handleAIRequest(post({ task: 'planner', messages: [{ role: 'user', text: 'hi' }], context: {} })),
+      fetchMock
+    );
+  });
+
+  it('refuses when the session says nothing about the plan and Clerk cannot be asked', async () => {
+    session = { userId: 'user_noclaims', claims: {} };
+    const fetchMock = vi.fn(async () => ok());
+    vi.stubGlobal('fetch', fetchMock);
+    await refused(await jsonTask(), fetchMock);
+  });
+
+  it('refuses when the Clerk plan lookup fails (fail closed)', async () => {
+    session = { userId: 'user_lookup_fails', claims: {} };
+    vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_placeholder');
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).startsWith('https://api.clerk.com/')) return new Response('nope', { status: 500 });
+      return ok();
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await jsonTask();
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe('OWN_KEY_REQUIRED');
+    expect(sentKeys(fetchMock as unknown as ReturnType<typeof vi.fn>).filter(Boolean)).toEqual([]);
+  });
+
+  it('lets an owner account use the shared key', async () => {
+    session = { userId: 'user_owner_1', claims: { metadata: {} } };
+    vi.stubEnv('OWNER_USER_IDS', 'user_owner_1');
+    const fetchMock = vi.fn(async () => ok());
+    vi.stubGlobal('fetch', fetchMock);
+    expect((await jsonTask()).status).toBe(200);
+    expect(sentKeys(fetchMock)).toEqual([SHARED_KEY]);
+  });
+
+  it('the same free account works as soon as it sends its own key', async () => {
+    const fetchMock = vi.fn(async () => ok());
+    vi.stubGlobal('fetch', fetchMock);
+    expect((await jsonTask()).status).toBe(403);
     expect((await jsonTask(USER_KEY)).status).toBe(200);
     expect(sentKeys(fetchMock)).toEqual([USER_KEY]);
   });
@@ -145,13 +209,12 @@ describe('free-tier cap', () => {
     // More turns than the monthly cap, all on the user's key.
     for (let i = 0; i < FREE_TURNS_PER_MONTH + 3; i++) expect((await jsonTask(USER_KEY, turn(`own-${i}`))).status).toBe(200);
 
-    // None of them counted: the shared trial still has all its turns.
-    for (let i = 0; i < FREE_TURNS_PER_MONTH; i++) expect((await jsonTask(undefined, turn(i))).status).toBe(200);
-    const over = await jsonTask(undefined, turn('over'));
-    expect(over.status).toBe(429);
-    expect((await over.json()).code).toBe('FREE_TIER_LIMIT');
+    // Without the key the same free account gets nothing from the shared key, on any turn.
+    const without = await jsonTask(undefined, turn('nokey'));
+    expect(without.status).toBe(403);
+    expect((await without.json()).code).toBe('OWN_KEY_REQUIRED');
 
-    // A spent trial does not block the user's own key.
+    // That refusal does not block the user's own key.
     expect((await jsonTask(USER_KEY, turn('after'))).status).toBe(200);
   });
 });
@@ -169,7 +232,8 @@ describe('shared-key "model exhausted" memo', () => {
     expect(isModelExhausted(DEFAULT_MODEL)).toBe(false);
     expect(isModelExhausted(DEFAULT_FALLBACK_MODEL)).toBe(false);
 
-    // The shared key is still tried afterwards.
+    // The shared key is still tried afterwards (by an account allowed to use it).
+    asPaid();
     fetchMock.mockImplementation(async () => ok());
     fetchMock.mockClear();
     expect((await jsonTask()).status).toBe(200);
@@ -182,6 +246,7 @@ describe('shared-key "model exhausted" memo', () => {
     const fetchMock = vi.fn(async () => ok());
     vi.stubGlobal('fetch', fetchMock);
 
+    asPaid();
     const shared = await jsonTask();
     expect(shared.status).toBe(429);
     expect((await shared.json()).code).toBe('AI_RATE_LIMITED');
@@ -272,6 +337,7 @@ describe("Google's errors for a user key", () => {
   });
 
   it('the shared key keeps its own messages (no user_key codes)', async () => {
+    asPaid();
     vi.stubGlobal('fetch', googleError(403, { status: 'PERMISSION_DENIED', message: 'denied' }));
     const res = await jsonTask();
     expect(res.status).toBe(503);

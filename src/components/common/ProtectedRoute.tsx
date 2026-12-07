@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { useAuth } from '@clerk/clerk-react';
 import { Navigate } from 'react-router-dom';
 import { usePaymentStatus } from '@/hooks/use-payment-status';
+import { SHOW_BILLING_UI } from '@/lib/feature-flags';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -59,7 +60,8 @@ export const ProtectedRoute = ({ children, requirePayment = false }: ProtectedRo
     return <Navigate to="/auth" replace />;
   }
 
-  if (requirePayment && !hasActivePayment) {
+  // No route is paid-only while the planner is free; the check comes back with SHOW_BILLING_UI.
+  if (SHOW_BILLING_UI && requirePayment && !hasActivePayment) {
     return <Navigate to="/pricing" replace />;
   }
 
