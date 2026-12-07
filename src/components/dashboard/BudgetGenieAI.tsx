@@ -4,6 +4,7 @@ import { useState, useCallback, Suspense } from 'react';
 import {
   CalendarRange,
   FlaskConical,
+  Percent,
   GitCompare,
   Globe2,
   LayoutDashboard,
@@ -59,6 +60,8 @@ const StrategicInsightsPanel = lazyWithReload(() =>
   import('./StrategicInsightsPanel').then((m) => ({ default: m.StrategicInsightsPanel })), 'StrategicInsightsPanel');
 const LtvForecastPanel = lazyWithReload(() =>
   import('./LtvForecastPanel').then((m) => ({ default: m.LtvForecastPanel })), 'LtvForecastPanel');
+const RtpCalculator = lazyWithReload(() =>
+  import('./RtpCalculator').then((m) => ({ default: m.RtpCalculator })), 'RtpCalculator');
 
 // The workspace areas. Each groups the widgets a planner uses together, instead of one long page.
 const WORKSPACE_TABS = [
@@ -68,6 +71,7 @@ const WORKSPACE_TABS = [
   { id: 'scenarios', label: 'Scenarios', icon: GitCompare },
   { id: 'markets', label: 'Markets', icon: Globe2 },
   { id: 'what-if', label: 'What-if', icon: FlaskConical },
+  { id: 'rtp', label: 'RTP calculator', icon: Percent },
 ] as const;
 type WorkspaceTab = (typeof WORKSPACE_TABS)[number]['id'];
 const WORKSPACE_TAB_KEY = 'mediaplan-workspace-tab';
@@ -421,6 +425,13 @@ export const BudgetGenieAI = () => {
                 <TabsContent value="what-if" className="mt-0">
                   <Suspense fallback={<p className={loadingClass}>Modeling LTV scenarios...</p>}>
                     <LtvForecastPanel />
+                  </Suspense>
+                </TabsContent>
+
+                {/* Stand-alone: reads nothing from the plan and writes nothing to it. */}
+                <TabsContent value="rtp" className="mt-0">
+                  <Suspense fallback={<p className={loadingClass}>Loading the calculator...</p>}>
+                    <RtpCalculator isDark={isDark} />
                   </Suspense>
                 </TabsContent>
               </div>

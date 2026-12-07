@@ -22,3 +22,14 @@ test('dashboard shows new tabs', async ({ page }) => {
   await page.getByRole('tab', { name: 'Scenarios' }).click();
   await expect(page.getByText('Scenario Comparison').first()).toBeVisible();
 });
+
+test('RTP calculator tab opens and recalculates', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByRole('tab', { name: 'RTP calculator' }).click({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: 'RTP and house edge calculator' })).toBeVisible();
+  await expect(page.getByTestId('rtp-out-loss')).toHaveText('$40.00');
+  await page.getByTestId('rtp-rtp').fill('97.5');
+  await page.getByTestId('rtp-wagered').fill('25000');
+  await expect(page.getByTestId('rtp-out-house-edge')).toHaveText('2.50%');
+  await expect(page.getByTestId('rtp-out-loss')).toHaveText('$625.00');
+});
