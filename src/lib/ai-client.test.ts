@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AIError,
+  OWN_KEY_REQUIRED_MESSAGE,
   SHARED_TRIAL_LIMIT_MESSAGE,
   aiErrorKind,
   aiErrorMessage,
   callAI,
+  isOwnKeyRequired,
   isSharedTrialLimit,
   isUserKeyError,
   normalizeAIResponse,
@@ -129,6 +131,17 @@ describe('own Gemini key (BYOK)', () => {
     expect(isUserKeyError(new AIError('x', 'user_key_quota', 429))).toBe(true);
     expect(isUserKeyError(new AIError('x', 'AI_RATE_LIMITED', 429))).toBe(false);
     expect(isUserKeyError(new Error('x'))).toBe(false);
+  });
+
+  it('asks for the own key, in friendly words, when the gateway requires one', () => {
+    const err = new AIError('server text', 'OWN_KEY_REQUIRED', 403);
+    expect(err.kind).toBe('own_key_required');
+    expect(isOwnKeyRequired(err)).toBe(true);
+    expect(isSharedTrialLimit(err)).toBe(true); // same way forward: the "Connect your key" link
+    expect(isUserKeyError(err)).toBe(false); // there is no key to fix yet
+    expect(aiErrorMessage(err)).toBe(OWN_KEY_REQUIRED_MESSAGE);
+    expect(OWN_KEY_REQUIRED_MESSAGE).toMatch(/your own Google Gemini key/);
+    expect(isOwnKeyRequired(new AIError('x', 'FREE_TIER_LIMIT', 429))).toBe(false);
   });
 
   it('writes the BYOK message for shared limits and the precise one for the user key', () => {

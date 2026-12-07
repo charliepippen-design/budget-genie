@@ -31,7 +31,7 @@ Gemini calls send `generationConfig.thinkingConfig.thinkingLevel` so each round 
 
 ## Bring your own key (BYOK)
 
-The shared `GEMINI_API_KEY` is a small trial: one free-tier quota for all users. A signed-in user can instead send their own Google Gemini API key with each request (created at https://aistudio.google.com/apikey; it has its own quota, and billing on it is between the user and Google).
+The shared `GEMINI_API_KEY` is **not open to free accounts** (`api/_shared-key.ts`). Without an own key, only owner accounts (`OWNER_USER_IDS` / `OWNER_EMAILS`), paid and superuser accounts, and local dev with `ALLOW_ANON=true` may use it; any other signed-in caller gets `403 OWN_KEY_REQUIRED` before any Gemini call is made (a plan that cannot be looked up is refused too). Every signed-in user can send their own Google Gemini API key with each request (created at https://aistudio.google.com/apikey; it has its own quota, and billing on it is between the user and Google).
 
 **Request header:** `x-user-ai-key: <key>` (optional). Shape: `AIza` + 35 URL-safe characters. Anything else is refused with `400 user_key_malformed`; the gateway never falls back to the shared key for a request that carried a header.
 
@@ -39,6 +39,7 @@ The shared `GEMINI_API_KEY` is a small trial: one free-tier quota for all users.
 |---|---|---|
 | Key sent to Google | `GEMINI_API_KEY` | the header value, for every Gemini call of the request (both models, retries) |
 | Clerk session | required | required |
+| Who may call | owner, paid and superuser accounts only (else `403 OWN_KEY_REQUIRED`) | any signed-in user |
 | Per-user rate guard (`_quota.ts`: daily count, in-flight) | on | on |
 | Request-size limits (`MAX_MESSAGES`, `MAX_TEXT`, `MAX_PROMPT`) | on | on |
 | Free-tier monthly cap (`_usage.ts`) | on | skipped: not checked, not counted |

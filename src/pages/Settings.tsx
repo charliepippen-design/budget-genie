@@ -27,7 +27,7 @@ import { BrandLogo } from '@/components/common/BrandLogo';
 import { useSignOut } from '@/hooks/use-sign-out';
 import { createCheckoutSession } from '@/lib/billing';
 import { usePaymentStatus } from '@/hooks/use-payment-status';
-import { SHOW_CRYPTO_CHECKOUT } from '@/lib/feature-flags';
+import { SHOW_BILLING_UI, SHOW_CRYPTO_CHECKOUT } from '@/lib/feature-flags';
 import { syncProjects, useCloudSync } from '@/hooks/use-cloud-sync';
 
 const NOWPAYMENTS_CHECKOUT_URL = 'https://nowpayments.io/payment/?iid=4321051348&source=button';
@@ -367,6 +367,7 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-[#1c1c1c] text-slate-100 p-8 font-sans">
+      {SHOW_BILLING_UI ? (
       <UpgradeGatewayModal
         open={isUpgradeModalOpen}
         onOpenChange={setIsUpgradeModalOpen}
@@ -379,6 +380,7 @@ export default function Settings() {
         onCopyNowPaymentsLink={(tier) => copyNowPaymentsLink('upgrade_modal', tier)}
         isProcessing={isProcessingCheckout}
       />
+      ) : null}
 
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Header */}
@@ -394,7 +396,9 @@ export default function Settings() {
           <div>
             <BrandLogo size="sm" className="mb-2" />
             <h1 className="text-3xl font-bold tracking-tight text-white">Account Settings</h1>
-            <p className="text-slate-400">Manage your profile, data, and subscription.</p>
+            <p className="text-slate-400">
+              {SHOW_BILLING_UI ? 'Manage your profile, data, and subscription.' : 'Manage your profile and data.'}
+            </p>
           </div>
         </div>
 
@@ -596,6 +600,8 @@ export default function Settings() {
           </Card>
           ) : null}
 
+          {/* Plans and checkout: hidden while the planner is free (SHOW_BILLING_UI). */}
+          {SHOW_BILLING_UI ? (
           <Card className="md:col-span-2 relative overflow-hidden border-slate-700 bg-[radial-gradient(circle_at_top_right,_rgba(59,130,246,0.18),_transparent_32%),linear-gradient(165deg,_#1c1c1c_0%,_#111827_50%,_#2a2a2a_100%)]">
             <div className="absolute top-0 right-0 p-3">
               <ShieldCheck className="h-24 w-24 text-slate-800/50 -rotate-12" />
@@ -703,8 +709,9 @@ export default function Settings() {
               </div>
             </CardContent>
           </Card>
+          ) : null}
 
-          {SHOW_CRYPTO_CHECKOUT ? (
+          {SHOW_BILLING_UI && SHOW_CRYPTO_CHECKOUT ? (
           <Card className="md:col-span-2 overflow-hidden border-emerald-500/30bg-[radial-gradient(circle_at_10%_20%,rgba(16,185,129,0.22),transparent_38%),radial-gradient(circle_at_85%_0%,rgba(34,211,238,0.18),transparent_35%),linear-gradient(150deg,#052e2b_0%,#0b1f34_55%,#111827_100%)]">
             <CardHeader>
               <div className="flex items-center gap-2">

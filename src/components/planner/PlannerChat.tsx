@@ -5,8 +5,9 @@ import { cn } from '@/lib/utils';
 import { AIDisclosureNote } from '@/components/common/AIDisclosureNote';
 import { AI_CONNECTION_HREF, maskUserAIKey, useUserAIKey } from '@/lib/user-ai-key';
 import { useMediaPlanStore } from '@/hooks/use-media-plan-store';
+import { SHOW_BILLING_UI } from '@/lib/feature-flags';
 import { useCurrency } from '@/contexts/CurrencyContext';
-import { useAI, aiErrorKind, aiErrorMessage, getUiLang, isFreeTierLimit, isSharedTrialLimit, isUserKeyError, newTurnId, type AgentMessage, type AIPart, type AIToolCall } from '@/lib/ai-client';
+import { useAI, aiErrorKind, aiErrorMessage, getUiLang, isFreeTierLimit, isOwnKeyRequired, isSharedTrialLimit, isUserKeyError, newTurnId, type AgentMessage, type AIPart, type AIToolCall } from '@/lib/ai-client';
 import { applyPlannerToolCall, buildPlannerContext, summarizePlan, type PlanDiffSide } from '@/lib/planner-agent';
 import { generatePlan } from '@/lib/plan-generator';
 import { INDUSTRY_PACKS, type IndustryId } from '@/lib/industries';
@@ -21,7 +22,7 @@ type ChatItem =
   | { kind: 'user'; text: string }
   | { kind: 'assistant'; text: string; raw?: AIPart[] }
   | { kind: 'tool'; id?: string; name: string; response: Record<string, unknown> }
-  // connectKey: the shared trial ran out. fixKey: the user's own Gemini key failed.
+  // connectKey: the account needs its own key, or the shared key ran out. fixKey: the user's own Gemini key failed.
   | { kind: 'error'; text: string; upgrade?: boolean; retry?: boolean; connectKey?: boolean; fixKey?: boolean };
 
 const STORAGE_KEY = 'mediaplan-planner-chat-v1';
@@ -241,7 +242,8 @@ export function PlannerChat() {
           upgrade: isFreeTierLimit(err),
           connectKey: isSharedTrialLimit(err),
           fixKey: isUserKeyError(err),
-          retry: aiErrorKind(err) !== 'free_tier_limit' && !/sign in/i.test(aiErrorMessage(err)),
+          // Retrying without a key cannot work; once a key is saved the prompt offers "Retry with your key".
+          retry: aiErrorKind(err) !== 'free_tier_limit' && !isOwnKeyRequired(err) && !/sign in/i.test(aiErrorMessage(err)),
         },
       ]);
     } finally {
@@ -314,6 +316,21 @@ export function PlannerChat() {
           <RichText text={hasPlan ? planWelcome : WELCOME} />
         </div>
 
+        {!userKey && (
+          <div data-testid="ai-key-missing" className="space-y-2 rounded-2xl bg-slate-900 p-3 text-xs leading-relaxed text-slate-300">
+            <p>
+              The planner, sliders, reports and exports work without AI. To chat with the AI planner, connect your own
+              Google Gemini key: it is free to create and takes about a minute.
+            </p>
+            <a
+              href={AI_CONNECTION_HREF}
+              className="inline-flex h-7 items-center rounded-full bg-indigo-600 px-3 font-semibold text-white hover:bg-indigo-500"
+            >
+              Connect your key
+            </a>
+          </div>
+        )}
+
         {!hasPlan && (
           <div className="flex flex-wrap gap-2">
             {INDUSTRY_PACKS.map(p => (
@@ -362,7 +379,7 @@ export function PlannerChat() {
                       {userKey ? 'Retry with your key' : 'Retry'}
                     </button>
                   )}
-                  {it.upgrade && (
+                  {SHOW_BILLING_UI && it.upgrade && (
                     <a href="/pricing" className="text-xs text-slate-400 underline underline-offset-2">See plans</a>
                   )}
                 </div>
@@ -372,7 +389,7 @@ export function PlannerChat() {
           return (
             <div key={i} className="rounded-lg border border-red-500/30 bg-red-950/30 p-3 text-xs text-red-300">
               ⚠ {it.text}
-              {it.upgrade && (
+              {SHOW_BILLING_UI && it.upgrade && (
                 <a href="/pricing" className="ml-2 font-semibold text-indigo-300 underline">See plans</a>
               )}
               {it.fixKey && (
@@ -436,7 +453,7 @@ export function PlannerChat() {
               Using your Gemini key <span className="font-mono tabular-nums">{maskUserAIKey(userKey)}</span>.
             </>
           ) : (
-            'Using the shared AI trial.'
+            'No Gemini key connected.'
           )}{' '}
           <a href={AI_CONNECTION_HREF} className="font-semibold text-slate-200 underline underline-offset-2">
             {userKey ? 'Manage' : 'Connect your own key'}

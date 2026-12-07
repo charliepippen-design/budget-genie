@@ -1,3 +1,4 @@
+import { SHOW_BILLING_UI } from '@/lib/feature-flags';
 import { PlannerChat } from '../planner/PlannerChat';
 import { AiCommandBar } from '../planner/AiCommandBar';
 import { useState, useCallback, Suspense } from 'react';
@@ -147,7 +148,7 @@ export const BudgetGenieAI = () => {
 
   const handleExport = useCallback(
     async (formatType: 'pdf' | 'csv' | 'xlsx' | 'json') => {
-      if (userStatus === 'demo') {
+      if (SHOW_BILLING_UI && userStatus === 'demo') {
         toast.error(
           'Deployment Blocked. Exporting optimized CPA and ROAS targets requires the Pro plan.'
         );

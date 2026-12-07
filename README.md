@@ -5,8 +5,9 @@ Budget planning and scaling tool for iGaming and digital marketing teams. Live a
 ## How it works
 
 - A deterministic planning engine (`src/lib/plan-generator.ts`, `computePlanSnapshot`) computes every number in a plan.
-- AI (Google Gemini only) is used for assistance and does not produce the figures. Calls go through a server-side gateway (`api/ai-gateway.ts`, logic in `api/_gateway.ts`) that checks the Clerk session. The Gemini key lives only on the server.
+- AI (Google Gemini only) is used for assistance and does not produce the figures. Calls go through a server-side gateway (`api/ai-gateway.ts`, logic in `api/_gateway.ts`) that checks the Clerk session. The site's Gemini key lives only on the server and is closed to free accounts: they connect their own Gemini key in Settings (`api/_shared-key.ts`, `src/lib/user-ai-key.ts`).
 - Projects are stored in the browser only (localStorage). There is no cloud save yet.
+- The planner is free and open to the public: every signed-in user gets the whole planner. Plans, prices, upgrade prompts and checkout are hidden behind `SHOW_BILLING_UI` in `src/lib/feature-flags.ts`; the `/pricing` route and the billing code stay in place, unlinked. The splash page (`src/pages/AccessGate.tsx`) can close the site again with `ACCESS_GATE_ENABLED` in `src/lib/access-gate.ts`.
 - Payments are not yet configured in production. Billing code exists in `api/billing-checkout.ts` and `api/stripe-webhook.ts`, and `scripts/setup-payments.mjs` is the one-time setup helper.
 
 ## Tech stack

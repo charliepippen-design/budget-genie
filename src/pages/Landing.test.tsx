@@ -41,7 +41,20 @@ describe('Landing', () => {
     const titles = [...container.querySelectorAll('ul[aria-label="Benefits"] li p:first-child')].map((e) => e.textContent);
     expect(titles).toEqual(['Markets with CPA and LTV benchmarks', 'P&L and payback', 'AI media planner']);
     expect(container.querySelector('[data-testid="landing-preview"]')?.textContent).toContain('United Kingdom');
-    expect(container.querySelector('a[href="/pricing"]')?.textContent).toBe('See pricing');
+    // Free showpiece: a clear free message, and nothing that sells a paid plan.
+    expect(container.querySelector('[data-testid="free-message"]')?.textContent).toContain('The whole planner is free');
+    expect(container.querySelector('a[href="/pricing"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/\bPro adds\b|See pricing|on Pro\b/);
+    // The sign-up link goes to Clerk's sign-up route.
+    expect([...container.querySelectorAll('a')].find((a) => a.textContent === 'Start free')?.getAttribute('href')).toBe('/sign-up');
+    // Header and footer links to iGaming Perform, each with its own campaign.
+    const utm = 'utm_source=mediaplannerpro&utm_medium=app&utm_campaign=';
+    expect(container.querySelector('header [data-testid="igp-header-link"]')?.getAttribute('href')).toBe(
+      `https://igamingperform.com/?${utm}landing_header`
+    );
+    expect(container.querySelector('footer [data-testid="igp-footer-link"]')?.getAttribute('href')).toBe(
+      `https://igamingperform.com/?${utm}landing_footer`
+    );
     // Brand heading stays available for the e2e heading selector.
     expect(container.querySelector('h2')?.textContent).toBe('MediaPlanner Pro');
     // The domain is not shown as an eyebrow.

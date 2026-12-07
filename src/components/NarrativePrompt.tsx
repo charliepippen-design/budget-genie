@@ -2,6 +2,7 @@ import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { NarrativeError } from '@/hooks/use-report-narrative';
 import { AI_CONNECTION_HREF } from '@/lib/user-ai-key';
+import { SHOW_BILLING_UI } from '@/lib/feature-flags';
 
 interface Props {
   loading: boolean;
@@ -25,7 +26,7 @@ export function NarrativePrompt({ loading, error, onGenerate }: Props) {
               {error.connectKey ? 'Connect your key' : 'Check your key'}
             </a>
           )}
-          {error.limit && (
+          {SHOW_BILLING_UI && error.limit && (
             <a href="/pricing" className="ml-2 text-slate-400 underline">
               See plans
             </a>
